@@ -1,26 +1,84 @@
 {
-  "name": "ocr-form-reader-frontend",
+  "name": "ocr-form-reader",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.24.0",
   "type": "module",
+  "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc && vite build",
+    "dev:electron": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "build:worker": "uv run --project ../backend pyinstaller --clean --noconfirm --distpath ../backend/dist --workpath ../backend/build-worker ../backend/worker/worker.py --name ocr-worker --onefile",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "package": "pnpm build:worker && pnpm build && electron-builder",
     "preview": "vite preview --host 127.0.0.1",
     "test:e2e": "playwright test"
   },
+  "build": {
+    "appId": "jp.ocrformreader.desktop",
+    "productName": "OCR Form Reader",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "dist-electron/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+      "from": "../backend/dist",
+      "to": "worker",
+      "filter": ["ocr-worker*"]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "${productName}-${version}-windows-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity",
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
+    },
+    "asarUnpack": [
+      "node_modules/better-sqlite3/**"
+    ]
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["better-sqlite3", "electron", "@google/genai", "protobufjs"]
+  },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.110.0",
+    "@google/genai": "^2.11.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "better-sqlite3": "^12.11.1",
+    "decimal.js": "^10.6.0",
+    "drizzle-orm": "^0.45.2",
     "lucide-react": "^0.468.0",
+    "openai": "^6.46.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^26.1.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "electron": "^43.1.0",
+    "electron-builder": "^26.15.3",
     "typescript": "^5.8.0",
-    "vite": "^7.0.0"
+    "vite": "^7.0.0",
+    "vite-plugin-electron": "^1.1.0",
+    "vite-plugin-electron-renderer": "^1.0.0",
+    "vitest": "^4.1.10"
   }
 }
