@@ -10,12 +10,15 @@
     "dev:electron": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build && pnpm build:electron",
     "build:electron": "esbuild electron/main.ts --bundle --platform=node --format=esm --packages=external --external:electron --outfile=dist-electron/main.js && esbuild electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/preload.cjs",
+    "rebuild:electron": "electron-rebuild -f -w better-sqlite3 -v 43.1.0",
     "build:worker": "uv run --project ../backend pyinstaller --clean --noconfirm --distpath ../backend/dist --workpath ../backend/build-worker ../backend/worker/worker.py --name ocr-worker --onefile",
+    "stage:tesseract:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ../scripts/stage-tesseract-windows.ps1",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "package": "pnpm build:worker && pnpm build && electron-builder",
     "preview": "vite preview --host 127.0.0.1",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:electron": "node scripts/capture-electron-demo.mjs"
   },
   "build": {
     "appId": "jp.ocrformreader.desktop",
@@ -35,6 +38,10 @@
         "filter": [
           "ocr-worker*"
         ]
+      },
+      {
+        "from": "../backend/dist/runtime/tesseract",
+        "to": "tesseract"
       }
     ],
     "win": {
@@ -77,6 +84,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@electron/rebuild": "^4.2.0",
     "@playwright/test": "^1.60.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^26.1.1",

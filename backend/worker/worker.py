@@ -7,6 +7,7 @@ import struct
 import sys
 import tempfile
 import traceback
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,8 @@ from PIL import Image
 
 PROTOCOL_VERSION = 1
 SUPPORTED = {".pdf", ".png", ".jpg", ".jpeg"}
+if os.environ.get("TESSERACT_CMD"):
+    pytesseract.pytesseract.tesseract_cmd = os.environ["TESSERACT_CMD"]
 
 
 def _safe_path(raw: str) -> Path:
@@ -62,7 +65,7 @@ def native_text(path: Path, page_number: int, bbox: dict[str, float]) -> dict[st
 
 def tesseract_text(path: Path, page_number: int, bbox: dict[str, float], lang: str) -> dict[str, Any]:
     image = _crop(path, page_number, bbox)
-    data = pytesseract.image_to_data(image, lang=lang, output_type=pytesseract.Output.DICT, config="--psm 6")
+    data = pytesseract.image_to_data(image, lang=lang, output_type=pytesseract.Output.DICT, config="--psm 3")
     words, confidence = [], []
     for text, raw in zip(data["text"], data["conf"]):
         text = str(text).strip()
@@ -126,6 +129,15 @@ def table_text(path: Path, page_number: int, columns: list[dict[str, Any]], lang
 def handle(request: dict[str, Any]) -> dict[str, Any]:
     if request.get("version") != PROTOCOL_VERSION:
         raise ValueError("unsupported protocol version")
+    if request.get("op") == "health":
+        command = pytesseract.pytesseract.tesseract_cmd
+        version = subprocess.run([command, "--version"], check=True, capture_output=True, text=True, timeout=15).stdout.splitlines()[0]
+        langs_output = subprocess.run([command, "--list-langs"], check=True, capture_output=True, text=True, timeout=15).stdout.splitlines()
+        langs = [line.strip() for line in langs_output if line.strip() and not line.startswith("List of")]
+        missing = sorted({"eng", "jpn", "jpn_vert"} - set(langs))
+        if missing:
+            raise RuntimeError(f"missing required Tesseract languages: {', '.join(missing)}")
+        return {"tesseract": version, "languages": langs, "tessdataPrefix": os.environ.get("TESSDATA_PREFIX", "")}
     op, path = request.get("op"), _safe_path(request["path"])
     if op == "inspect":
         return inspect(path)

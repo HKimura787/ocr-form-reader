@@ -28,3 +28,12 @@ def test_fixed_column_table_returns_variable_rows(tmp_path: Path, monkeypatch):
     result = worker.table_text(image, 0, [{"key": "item", "bbox": {"x": 0, "y": 0, "w": 1, "h": 1}}], "eng")
     assert [row["item"]["text"] for row in result["rows"]] == ["A", "B", "C"]
     assert result["rows"][0]["item"]["confidence"] == 0.95
+
+
+def test_health_reports_required_languages(monkeypatch):
+    class Result:
+        def __init__(self, stdout): self.stdout = stdout
+    monkeypatch.setattr(worker.subprocess, "run", lambda args, **kwargs: Result("tesseract 5.5.2\n" if "--version" in args else "List of available languages (3):\neng\njpn\njpn_vert\n"))
+    result = worker.handle({"id": "health", "version": 1, "op": "health"})
+    assert result["tesseract"] == "tesseract 5.5.2"
+    assert result["languages"] == ["eng", "jpn", "jpn_vert"]

@@ -20,6 +20,21 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - uses: astral-sh/setup-uv@v6
+      - if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-tesseract-ocr=5.5.2-1
+            mingw-w64-ucrt-x86_64-tesseract-data-eng
+            mingw-w64-ucrt-x86_64-tesseract-data-jpn
+            mingw-w64-ucrt-x86_64-tesseract-data-jpn_vert
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/stage-tesseract-windows.ps1 -MsysRoot C:/msys64
+      - if: runner.os == 'macOS'
+        run: chmod +x scripts/stage-tesseract-macos.sh && scripts/stage-tesseract-macos.sh
       - working-directory: frontend
         run: pnpm install --frozen-lockfile
       - working-directory: frontend
@@ -28,6 +43,8 @@ jobs:
         run: uv run pytest -q
       - working-directory: frontend
         run: pnpm build:worker
+      - working-directory: frontend
+        run: pnpm rebuild:electron
       - working-directory: frontend
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"

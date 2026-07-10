@@ -41,6 +41,7 @@ export type ReviewItem = { id: string; documentId: string; documentName: string;
 export type TableView = { id: string; documentId: string; tableKey: string; name: string; columns: string[]; rows: Array<{ id: string; cells: Record<string, { id: string; value: string; normalizedValue: string | null; confidence: number; status: string }> }> };
 
 export type OcrAppApi = {
+  healthOcr(): Promise<{ tesseract: string; languages: string[]; tessdataPrefix: string }>;
   createWorkspace(input: z.input<typeof workspaceCreateSchema>): Promise<WorkspaceSummary>;
   openWorkspace(input: z.input<typeof workspaceOpenSchema>): Promise<WorkspaceSummary>;
   chooseWorkspace(mode: "create" | "open"): Promise<string | null>;

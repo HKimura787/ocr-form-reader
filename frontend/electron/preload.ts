@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { OcrAppApi } from "./contracts";
 
 const api: OcrAppApi = {
+  healthOcr: () => ipcRenderer.invoke("ocr:health"),
   createWorkspace: (input) => ipcRenderer.invoke("workspace:create", input), openWorkspace: (input) => ipcRenderer.invoke("workspace:open", input),
   chooseWorkspace: (mode) => ipcRenderer.invoke("workspace:choose", mode), chooseFiles: () => ipcRenderer.invoke("files:choose"), importFiles: (input) => ipcRenderer.invoke("files:import", input),
   processDocument: (input) => ipcRenderer.invoke("document:process", input),

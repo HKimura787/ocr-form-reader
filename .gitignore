@@ -23,6 +23,13 @@ backend/dist/
 backend/build-worker/
 frontend/.vite/
 .playwright-cli/
+output/playwright/electron-*.png
+output/playwright/electron-demo-aggregate.csv
+output/playwright/demo-data/
+output/playwright/e2e-*.png
+output/playwright/e2e-*.csv
+output/playwright/e2e-data/
+frontend/ocr-worker.spec
 .agents/
 *.ocrworkspace/
 *.ocrworkspace.lock

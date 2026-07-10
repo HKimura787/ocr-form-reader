@@ -1,0 +1,18 @@
+{
+  "engine": {
+    "version": "5.5.2",
+    "windowsPackage": "mingw-w64-ucrt-x86_64-tesseract-ocr-5.5.2-1-any.pkg.tar.zst",
+    "url": "https://mirror.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-tesseract-ocr-5.5.2-1-any.pkg.tar.zst",
+    "sha256": "379d2f3627d212d07191ccb2dea7ee64964861ebda5b4954cc7d77f8e9680e60"
+  },
+  "models": [
+    { "lang": "eng", "packageVersion": "4.1.0-3", "sha256": "543111e842aeebe248839902945b3883f9bf79b58787a1696d6ac211c13f7029" },
+    { "lang": "jpn", "packageVersion": "4.1.0-3", "sha256": "17ae774aac585b37e7750fb47b5844f9d1972e38ccfffee0371c09688e5bc989" },
+    { "lang": "jpn_vert", "packageVersion": "4.1.0-3", "sha256": "2d3e3a6f8758280ddfca9a1e9232e9a2af791f6b4aafaa4b55ac31dda59729c5" }
+  ],
+  "sources": {
+    "tesseract": "https://github.com/tesseract-ocr/tesseract/tree/5.5.2",
+    "tessdataFast": "https://github.com/tesseract-ocr/tessdata_fast",
+    "windowsPackages": "https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-tesseract-ocr"
+  }
+}
