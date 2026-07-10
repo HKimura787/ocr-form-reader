@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from PIL import Image
+import worker
 
 
 def test_inspect_framed_protocol(tmp_path: Path):
@@ -17,3 +18,13 @@ def test_inspect_framed_protocol(tmp_path: Path):
     response = json.loads(stdout[4:4 + size])
     assert response["ok"] is True
     assert response["result"]["pageCount"] == 1
+
+
+def test_fixed_column_table_returns_variable_rows(tmp_path: Path, monkeypatch):
+    image = tmp_path / "table.png"
+    Image.new("RGB", (200, 100), "white").save(image)
+    data = {"text": ["A", "B", "C"], "conf": ["95", "90", "80"], "block_num": [1, 1, 1], "par_num": [1, 1, 1], "line_num": [1, 2, 3]}
+    monkeypatch.setattr(worker.pytesseract, "image_to_data", lambda *args, **kwargs: data)
+    result = worker.table_text(image, 0, [{"key": "item", "bbox": {"x": 0, "y": 0, "w": 1, "h": 1}}], "eng")
+    assert [row["item"]["text"] for row in result["rows"]] == ["A", "B", "C"]
+    assert result["rows"][0]["item"]["confidence"] == 0.95

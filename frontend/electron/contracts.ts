@@ -10,6 +10,8 @@ export const workspaceCreateSchema = z.object({ name: z.string().trim().min(1).m
 export const workspaceOpenSchema = z.object({ directory: z.string().min(1) });
 export const importFilesSchema = z.object({ paths: z.array(z.string().min(1)).min(1).max(500) });
 export const processDocumentSchema = z.object({ documentId: z.string().uuid(), lang: z.string().regex(/^[A-Za-z0-9_+.-]+$/).default("jpn+eng") });
+export const tableColumnSchema = z.object({ key: z.string().regex(/^[A-Za-z0-9_.-]+$/), label: z.string().min(1).max(100), bbox: bboxSchema });
+export const processTableSchema = z.object({ documentId: z.string().uuid(), page: z.number().int().min(0), tableKey: z.string().regex(/^[A-Za-z0-9_.-]+$/), name: z.string().min(1).max(100), columns: z.array(tableColumnSchema).min(1).max(30), lang: z.string().regex(/^[A-Za-z0-9_+.-]+$/).default("jpn+eng") });
 export const correctionSchema = z.object({ resultId: z.string().uuid(), value: z.string().max(100_000), status: z.enum(["review", "confirmed", "corrected"]) });
 export const secretSchema = z.object({ provider: providerSchema, apiKey: z.string().min(1).max(4096) });
 
@@ -21,6 +23,7 @@ export const aggregateExpressionSchema = z.discriminatedUnion("kind", [
 export const aggregateDefinitionSchema = z.object({
   id: z.string().uuid().optional(), name: z.string().trim().min(1).max(120),
   source: z.enum(["metadata", "table", "combined"]),
+  tableKeys: z.array(z.string().min(1)).max(50).optional(),
   columns: z.array(z.string().min(1)).max(200), groupBy: z.array(z.string().min(1)).max(20),
   filters: z.array(z.object({ column: z.string().min(1), op: z.enum(["eq", "ne", "contains", "gt", "gte", "lt", "lte", "empty", "notEmpty"]), value: z.union([z.string(), z.number()]).optional() })).max(20),
   aggregates: z.array(z.object({ fn: z.enum(["count", "countDistinct", "sum", "avg", "min", "max"]), column: z.string().optional(), alias: z.string().min(1) })).max(50),
@@ -29,10 +32,12 @@ export const aggregateDefinitionSchema = z.object({
 });
 
 export const exportRequestSchema = z.object({ mode: exportModeSchema, destination: z.string().min(1), definition: aggregateDefinitionSchema.optional() });
+export const exportPreviewSchema = z.object({ mode: exportModeSchema, definition: aggregateDefinitionSchema.optional() });
+export const cloudExtractSchema = z.object({ documentId: z.string().uuid(), page: z.number().int().min(0), key: z.string().regex(/^[A-Za-z0-9_.-]+$/), label: z.string().min(1).max(100), crop: bboxSchema, prompt: z.string().min(1).max(4000), consent: z.literal(true), primary: z.object({ provider: providerSchema, model: z.string().min(1).max(120) }), fallback: z.object({ enabled: z.boolean(), provider: providerSchema.optional(), model: z.string().max(120).optional() }), timeoutMs: z.number().int().min(1000).max(180000).default(60000) });
 
 export type WorkspaceSummary = { id: string; name: string; directory: string; fileCount: number; reviewCount: number; confirmedCount: number };
 export type DocumentSummary = { id: string; originalName: string; relativePath: string; mimeType: string; size: number; pageCount: number; status: string; importedAt: string };
-export type ReviewItem = { id: string; documentId: string; documentName: string; key: string; label: string; rawValue: string; correctedValue: string | null; normalizedValue: string | null; unit: string | null; confidence: number; status: string };
+export type ReviewItem = { id: string; documentId: string; documentName: string; key: string; label: string; rawValue: string; correctedValue: string | null; normalizedValue: string | null; unit: string | null; confidence: number; status: string; provenance: { attempts?: Array<{ provider: AiProvider; model: string; latencyMs: number; usage?: Record<string, number>; error?: string }>; crop?: z.infer<typeof bboxSchema> } | null };
 export type TableView = { id: string; documentId: string; tableKey: string; name: string; columns: string[]; rows: Array<{ id: string; cells: Record<string, { id: string; value: string; normalizedValue: string | null; confidence: number; status: string }> }> };
 
 export type OcrAppApi = {
@@ -42,11 +47,14 @@ export type OcrAppApi = {
   chooseFiles(): Promise<string[]>;
   importFiles(input: z.input<typeof importFilesSchema>): Promise<DocumentSummary[]>;
   processDocument(input: z.input<typeof processDocumentSchema>): Promise<{ runId: string; fields: number; tables: number }>;
+  processTable(input: z.input<typeof processTableSchema>): Promise<TableView>;
+  cloudExtract(input: z.input<typeof cloudExtractSchema>): Promise<{ item: ReviewItem; attempts: Array<{ provider: AiProvider; model: string; latencyMs: number; usage?: Record<string, number>; error?: string }> }>;
   getDashboard(): Promise<{ workspace: WorkspaceSummary; documents: DocumentSummary[]; review: ReviewItem[]; tables: TableView[] }>;
   correct(input: z.input<typeof correctionSchema>): Promise<void>;
   setSecret(input: z.input<typeof secretSchema>): Promise<void>;
   hasSecret(provider: AiProvider): Promise<boolean>;
   exportCsv(input: z.input<typeof exportRequestSchema>): Promise<{ path: string; rows: number }>;
+  previewExport(input: z.input<typeof exportPreviewSchema>): Promise<{ columns: string[]; rows: Array<Record<string, string | number | boolean | null>>; total: number; tableKeys: string[] }>;
   chooseExportPath(suggestedName: string): Promise<string | null>;
 };
 

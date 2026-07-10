@@ -89,6 +89,40 @@ def render(path: Path, page_number: int, destination: str, scale: float) -> dict
     return {"path": str(target)}
 
 
+def save_crop(path: Path, page_number: int, bbox: dict[str, float], destination: str) -> dict[str, Any]:
+    target = Path(destination).resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    image = _crop(path, page_number, bbox)
+    image.save(target, "PNG")
+    return {"path": str(target), "width": image.width, "height": image.height}
+
+
+def table_text(path: Path, page_number: int, columns: list[dict[str, Any]], lang: str) -> dict[str, Any]:
+    values: dict[str, list[str]] = {}
+    confidences: dict[str, list[float]] = {}
+    for column in columns:
+        image = _crop(path, page_number, column["bbox"])
+        data = pytesseract.image_to_data(image, lang=lang, output_type=pytesseract.Output.DICT, config="--psm 6")
+        lines: dict[tuple[int, int, int], list[str]] = {}
+        scores: dict[tuple[int, int, int], list[float]] = {}
+        for index, word in enumerate(data["text"]):
+            word = str(word).strip()
+            if not word:
+                continue
+            line = (int(data["block_num"][index]), int(data["par_num"][index]), int(data["line_num"][index]))
+            lines.setdefault(line, []).append(word)
+            try:
+                confidence = float(data["conf"][index]) / 100
+            except (TypeError, ValueError):
+                confidence = 0.0
+            scores.setdefault(line, []).append(max(0.0, confidence))
+        ordered = sorted(lines)
+        values[column["key"]] = [" ".join(lines[line]) for line in ordered]
+        confidences[column["key"]] = [sum(scores[line]) / len(scores[line]) for line in ordered]
+    row_count = max((len(items) for items in values.values()), default=0)
+    return {"columns": [column["key"] for column in columns], "rows": [{key: {"text": items[index] if index < len(items) else "", "confidence": confidences[key][index] if index < len(confidences[key]) else 0.0} for key, items in values.items()} for index in range(row_count)], "engine": "tesseract"}
+
+
 def handle(request: dict[str, Any]) -> dict[str, Any]:
     if request.get("version") != PROTOCOL_VERSION:
         raise ValueError("unsupported protocol version")
@@ -100,6 +134,8 @@ def handle(request: dict[str, Any]) -> dict[str, Any]:
     bbox = request.get("bbox") or {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}
     if op == "native":
         return native_text(path, int(request.get("page", 0)), bbox)
+    if op == "crop":
+        return save_crop(path, int(request.get("page", 0)), bbox, request["destination"])
     if op == "ocr":
         local = native_text(path, int(request.get("page", 0)), bbox)
         if request.get("engine", "auto") == "auto" and local["text"]:
@@ -109,12 +145,7 @@ def handle(request: dict[str, Any]) -> dict[str, Any]:
         columns = request.get("columns") or []
         if not columns:
             raise ValueError("table requires fixed columns")
-        values: dict[str, list[str]] = {}
-        for column in columns:
-            result = tesseract_text(path, int(request.get("page", 0)), column["bbox"], request.get("lang") or os.getenv("TESSERACT_LANG", "jpn+eng"))
-            values[column["key"]] = [line.strip() for line in result["text"].splitlines() if line.strip()]
-        row_count = max((len(items) for items in values.values()), default=0)
-        return {"columns": [column["key"] for column in columns], "rows": [{key: items[index] if index < len(items) else "" for key, items in values.items()} for index in range(row_count)], "engine": "tesseract"}
+        return table_text(path, int(request.get("page", 0)), columns, request.get("lang") or os.getenv("TESSERACT_LANG", "jpn+eng"))
     raise ValueError(f"unknown operation: {op}")
 
 

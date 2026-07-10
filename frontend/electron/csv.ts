@@ -44,7 +44,7 @@ export function aggregateRows(source: ExportRow[], definition: Definition): Expo
   return result;
 }
 
-export function rowsForMode(db: Database.Database, mode: ExportMode, definition?: Definition): ExportRow[] { if (mode === "metadata") return metadataRows(db); if (mode === "table") return tableRows(db); if (mode === "combined") return combinedRows(db); if (!definition) throw new Error("集計出力には出力定義が必要です。"); const source = definition.source === "metadata" ? metadataRows(db) : definition.source === "table" ? tableRows(db) : combinedRows(db); return aggregateRows(source, definition); }
+export function rowsForMode(db: Database.Database, mode: ExportMode, definition?: Definition): ExportRow[] { if (mode === "metadata") return metadataRows(db); if (mode === "table") return tableRows(db); if (mode === "combined") return combinedRows(db); if (!definition) throw new Error("集計出力には出力定義が必要です。"); let source = definition.source === "metadata" ? metadataRows(db) : definition.source === "table" ? tableRows(db) : combinedRows(db); if (definition.tableKeys?.length && definition.source !== "metadata") source = source.filter((row) => definition.tableKeys!.includes(String(row.table_key ?? ""))); return aggregateRows(source, definition); }
 
 export async function writeCsvAtomic(destination: string, rows: ExportRow[], signal?: AbortSignal): Promise<void> {
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))]; const temp = join(dirname(destination), `.${randomUUID()}.tmp`); const stream = createWriteStream(temp, { encoding: "utf8", flags: "wx" });
