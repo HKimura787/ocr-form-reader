@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23126149%22/><text x=%2210%22 y=%2223%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22700%22>F</text></svg>">
+  <title>Formwise — OCR確認ワークスペース</title>
+  <style>
+    :root {
+      --ink:#17211d; --muted:#65716c; --line:#dce3df; --surface:#fff; --canvas:#eef1ef;
+      --brand:#126149; --brand-2:#e8f3ee; --warn:#a95d00; --warn-bg:#fff3dc;
+      --danger:#a3352b; --danger-bg:#fff0ee; --ok:#27724f; --shadow:0 12px 36px rgba(23,33,29,.08);
+    }
+    *{box-sizing:border-box} html,body{margin:0;min-height:100%;font-family:Inter,"Yu Gothic UI",Meiryo,system-ui,sans-serif;color:var(--ink);background:#f6f8f7}
+    button,input{font:inherit} button{cursor:pointer} button:focus-visible,input:focus-visible{outline:3px solid #81b9a8;outline-offset:2px}
+    .app{min-height:100vh;display:grid;grid-template-rows:64px 76px 1fr}
+    .top{display:flex;align-items:center;gap:18px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+    .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em}.logo-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--brand);color:#fff}
+    .crumb{font-size:13px;color:var(--muted);border-left:1px solid var(--line);padding-left:18px}.crumb b{color:var(--ink)}
+    .top-actions{margin-left:auto;display:flex;gap:8px}.icon-btn,.ghost,.primary{min-height:40px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 13px;color:var(--ink);font-weight:650}
+    .primary{background:var(--brand);border-color:var(--brand);color:#fff}.primary[disabled]{background:#bcc5c1;border-color:#bcc5c1;cursor:not-allowed}
+    .steps{display:grid;grid-template-columns:repeat(4,minmax(120px,190px));justify-content:center;align-items:center;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line)}
+    .step{position:relative;display:flex;gap:10px;align-items:center;color:var(--muted);font-size:13px}.step:not(:last-child)::after{content:"";position:absolute;left:37px;right:12px;top:14px;height:2px;background:var(--line)}
+    .step-num{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#fff;font-weight:800}.step.done .step-num{background:var(--brand-2);border-color:#9bc4b5;color:var(--brand)}.step.active{color:var(--ink);font-weight:750}.step.active .step-num{background:var(--brand);border-color:var(--brand);color:#fff}
+    .layout{min-height:0;display:grid;grid-template-columns:250px minmax(420px,1fr) 370px}
+    .queue,.inspector{background:#fff;overflow:auto}.queue{border-right:1px solid var(--line)}.inspector{border-left:1px solid var(--line)}
+    .section-head{padding:18px 18px 14px;border-bottom:1px solid var(--line)}.eyebrow{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}h1,h2,p{margin:0}.section-head h2{font-size:17px;margin-top:5px}.summary{font-size:13px;color:var(--muted);margin-top:6px}
+    .progress{height:7px;border-radius:8px;background:#e5eae7;margin-top:13px;overflow:hidden}.progress span{display:block;width:75%;height:100%;background:var(--brand);border-radius:inherit}
+    .filters{display:flex;gap:6px;padding:12px 14px}.chip{border:1px solid var(--line);border-radius:999px;background:#fff;padding:7px 10px;font-size:12px;font-weight:700}.chip.active{color:var(--brand);background:var(--brand-2);border-color:#a8cabe}
+    .response-list{display:grid;gap:5px;padding:0 10px 16px}.response{width:100%;display:grid;grid-template-columns:34px 1fr auto;gap:9px;align-items:center;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:10px}.response:hover{background:#f4f7f5}.response.active{background:var(--brand-2);border-color:#b7d4ca}.response .num{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#edf1ef;font-size:12px;font-weight:800}.response.active .num{background:#fff;color:var(--brand)}.response b{display:block;font-size:13px}.response small{font-size:11px;color:var(--muted)}.dot{width:9px;height:9px;border-radius:50%;background:#d58a28}.dot.ok{background:#55a37d}
+    .viewer{min-width:0;overflow:auto;background:var(--canvas);display:grid;grid-template-rows:auto 1fr}.viewer-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:10px 16px;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+    .file-name{font-size:13px;font-weight:750}.page-info{font-size:12px;color:var(--muted)}.viewer-tools{margin-left:auto;display:flex;gap:5px}.tool{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--muted)}
+    .paper-wrap{padding:28px;display:flex;justify-content:center;align-items:flex-start}.paper{position:relative;width:min(650px,100%);aspect-ratio:1650/2338;background:#fff url('../test_data/test2.png') center/contain no-repeat;box-shadow:var(--shadow);border:1px solid #d2d8d5}
+    .box{position:absolute;border:2px solid var(--brand);background:rgba(18,97,73,.10);border-radius:3px}.box.warn{border-color:#d37a0b;background:rgba(255,188,72,.18)}.box.err{border-color:#ba4b40;background:rgba(218,76,64,.13)}.box span{position:absolute;top:-13px;left:-13px;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--brand);color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 6px #0002}.box.warn span{background:#b86908}.box.err span{background:#aa3d34}
+    .legend{position:absolute;left:14px;bottom:14px;display:flex;gap:11px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fffffff2;font-size:11px}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--ok)}.legend .w{background:#d37a0b}.legend .e{background:#ba4b40}
+    .notice{margin:14px 16px 0;padding:11px 12px;border:1px solid #edc782;border-radius:9px;background:var(--warn-bg);color:#704200;font-size:12px;line-height:1.5}.notice b{display:block;color:#533100}
+    .toggle-row{display:flex;align-items:center;gap:8px;padding:14px 16px 8px;font-size:13px}.toggle-row label{font-weight:750}.toggle{width:38px;height:22px;padding:2px;border:0;border-radius:999px;background:var(--brand)}.toggle::after{content:"";display:block;width:18px;height:18px;border-radius:50%;background:#fff;margin-left:16px}.count{margin-left:auto;color:var(--muted);font-size:12px}
+    .fields{display:grid;gap:9px;padding:8px 14px 110px}.field{border:1px solid var(--line);border-radius:11px;background:#fff;padding:12px}.field.selected{border-color:#dc9b45;box-shadow:0 0 0 2px #fff1d9}.field-top{display:flex;align-items:center;gap:8px}.field-id{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#b86908;color:#fff;font-size:11px;font-weight:900}.field-name{font-size:13px;font-weight:800}.status{margin-left:auto;border-radius:999px;padding:4px 7px;background:var(--warn-bg);color:#814a00;font-size:10px;font-weight:800}.field label{display:block;color:var(--muted);font-size:11px;margin:10px 0 5px}.value{width:100%;border:1px solid #cbd5d0;border-radius:8px;padding:10px 11px;background:#fff;font-weight:650}.meta{display:flex;gap:7px;margin-top:8px;color:var(--muted);font-size:11px}.confidence-low{color:var(--danger);font-weight:800}.field-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}.small{border:1px solid var(--line);border-radius:7px;background:#fff;padding:7px 9px;font-size:11px;font-weight:750}.small.confirm{color:#fff;background:var(--brand);border-color:var(--brand)}
+    .inspector-footer{position:fixed;right:0;bottom:0;width:370px;padding:12px 14px;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 24px #17211d0d}.footer-row{display:flex;gap:8px}.footer-row button{flex:1}.lock{font-size:11px;color:var(--muted);margin-top:7px;text-align:center}
+    .mobile-tabs{display:none}.toast{position:fixed;left:50%;bottom:22px;z-index:10;transform:translate(-50%,18px);opacity:0;pointer-events:none;background:#173d31;color:#fff;border-radius:9px;padding:11px 15px;font-size:13px;box-shadow:var(--shadow);transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:1050px){.layout{grid-template-columns:minmax(420px,1fr) 350px}.queue{display:none}.steps{grid-template-columns:repeat(4,1fr)}.step-label{display:none}.inspector-footer{width:350px}}
+    @media(max-width:760px){.app{grid-template-rows:58px 62px 46px 1fr}.top{padding:0 14px}.crumb,.top-actions .ghost{display:none}.steps{padding:8px 15px}.step:not(:last-child)::after{left:30px;right:6px}.mobile-tabs{display:flex;background:#fff;border-bottom:1px solid var(--line);padding:5px 10px;gap:5px}.mobile-tabs button{flex:1;border:0;border-radius:7px;background:transparent;padding:8px;font-size:12px;font-weight:800}.mobile-tabs .active{background:var(--brand-2);color:var(--brand)}.layout{display:block}.viewer{height:calc(100vh - 166px)}.inspector{display:none}.app.show-fields .viewer{display:none}.app.show-fields .inspector{display:block;height:calc(100vh - 166px)}.paper-wrap{padding:14px}.viewer-bar{padding:8px 10px}.inspector-footer{width:100%}.notice{margin-top:10px}}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="top">
+      <div class="logo"><span class="logo-mark" aria-hidden="true">F</span> Formwise</div>
+      <div class="crumb">プロジェクト / <b>2026年度 利用者アンケート</b></div>
+      <div class="top-actions"><button class="ghost">ヘルプ</button><button class="icon-btn" aria-label="その他の操作">•••</button></div>
+    </header>
+    <nav class="steps" aria-label="処理ステップ">
+      <div class="step done"><span class="step-num">✓</span><span class="step-label">テンプレート</span></div>
+      <div class="step done"><span class="step-num">✓</span><span class="step-label">読み取り</span></div>
+      <div class="step active" aria-current="step"><span class="step-num">3</span><span class="step-label">内容を確認</span></div>
+      <div class="step"><span class="step-num">4</span><span class="step-label">書き出し</span></div>
+    </nav>
+    <div class="mobile-tabs"><button class="active" data-pane="document">原本</button><button data-pane="fields">抽出項目 <b>3</b></button></div>
+    <div class="layout">
+      <aside class="queue" aria-label="回答キュー">
+        <div class="section-head"><span class="eyebrow">確認キュー</span><h2>12件の回答</h2><p class="summary"><b>9件完了</b>・残り3件</p><div class="progress" aria-label="確認進捗 75%"><span></span></div></div>
+        <div class="filters"><button class="chip active">未完了 3</button><button class="chip">すべて 12</button></div>
+        <div class="response-list">
+          <button class="response active"><span class="num">10</span><span><b>回答 10</b><small>1–2ページ</small></span><span class="dot" aria-label="要確認"></span></button>
+          <button class="response"><span class="num">11</span><span><b>回答 11</b><small>3–4ページ</small></span><span class="dot" aria-label="要確認"></span></button>
+          <button class="response"><span class="num">12</span><span><b>回答 12</b><small>5–6ページ</small></span><span class="dot" aria-label="要確認"></span></button>
+          <button class="response"><span class="num">9</span><span><b>回答 9</b><small>確認済み</small></span><span class="dot ok" aria-label="確認済み"></span></button>
+        </div>
+      </aside>
+      <main class="viewer">
+        <div class="viewer-bar"><div><div class="file-name">survey_batch_07.pdf</div><div class="page-info">回答 10 ・ 1 / 2ページ</div></div><div class="viewer-tools"><button class="tool" aria-label="縮小">−</button><button class="tool" aria-label="拡大">＋</button><button class="tool" aria-label="画面に合わせる">□</button></div></div>
+        <div class="paper-wrap">
+          <div class="paper" aria-label="帳票原本と読み取り領域">
+            <div class="box" style="left:23%;top:36%;width:34%;height:3.5%"><span>1</span></div>
+            <div class="box warn" style="left:63%;top:36%;width:28%;height:3.5%"><span>2</span></div>
+            <div class="box err" style="left:24%;top:53%;width:67%;height:14%"><span>3</span></div>
+            <div class="box" style="left:24%;top:73%;width:67%;height:5%"><span>4</span></div>
+            <div class="legend"><span><i></i>確認済み</span><span><i class="w"></i>要確認</span><span><i class="e"></i>読み取りエラー</span></div>
+          </div>
+        </div>
+      </main>
+      <aside class="inspector" aria-label="抽出項目">
+        <div class="section-head"><span class="eyebrow">回答 10</span><h2>抽出内容を確認</h2><p class="summary">原本と照合して値を確定してください</p></div>
+        <div class="notice" role="status"><b>3項目の確認が必要です</b>信頼度が低い項目から表示しています。</div>
+        <div class="toggle-row"><button class="toggle" id="reviewToggle" role="switch" aria-checked="true" aria-label="要確認のみ表示"></button><label for="reviewToggle">要確認のみ</label><span class="count">3 / 12項目</span></div>
+        <div class="fields">
+          <article class="field selected"><div class="field-top"><span class="field-id">2</span><span class="field-name">業者名</span><span class="status">要確認</span></div><label for="business">読み取り値</label><input class="value" id="business" value="山川サーピス"><div class="meta"><span class="confidence-low">信頼度 62%</span><span>Gemini</span><span>原文: 山川サービス</span></div><div class="field-actions"><button class="small">原文に戻す</button><button class="small confirm">この値で確定</button></div></article>
+          <article class="field"><div class="field-top"><span class="field-id">3</span><span class="field-name">感想</span><span class="status">読取エラー</span></div><label for="comment">読み取り値</label><input class="value" id="comment" placeholder="原本を見て入力してください"><div class="meta"><span class="confidence-low">値を取得できませんでした</span><span>Gemini</span></div><div class="field-actions"><button class="small confirm">入力して確定</button></div></article>
+          <article class="field"><div class="field-top"><span class="field-id">7</span><span class="field-name">電話番号</span><span class="status">形式エラー</span></div><label for="phone">読み取り値</label><input class="value" id="phone" value="03-1234-567"><div class="meta"><span class="confidence-low">桁数を確認してください</span><span>Tesseract</span></div><div class="field-actions"><button class="small confirm">この値で確定</button></div></article>
+        </div>
+        <footer class="inspector-footer"><div class="footer-row"><button class="ghost">前の回答</button><button class="primary" id="nextButton">確認して次へ</button></div><div class="lock">🔒 残り3件を確認すると書き出せます</div></footer>
+      </aside>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite">回答10を確認済みにしました。次の回答を表示します。</div>
+  </div>
+  <script>
+    const app=document.getElementById('app');
+    document.querySelectorAll('[data-pane]').forEach(button=>button.addEventListener('click',()=>{
+      document.querySelectorAll('[data-pane]').forEach(x=>x.classList.toggle('active',x===button));
+      app.classList.toggle('show-fields',button.dataset.pane==='fields');
+    }));
+    document.querySelectorAll('.field').forEach(field=>field.addEventListener('click',()=>{
+      document.querySelectorAll('.field').forEach(x=>x.classList.remove('selected')); field.classList.add('selected');
+    }));
+    document.querySelectorAll('.confirm').forEach(button=>button.addEventListener('click',event=>{
+      event.stopPropagation(); const field=button.closest('.field'); field.style.opacity='.48'; button.textContent='確認済み ✓'; button.disabled=true;
+    }));
+    const toggle=document.getElementById('reviewToggle'); toggle.addEventListener('click',()=>{const on=toggle.getAttribute('aria-checked')==='true';toggle.setAttribute('aria-checked',String(!on));toggle.style.background=on?'#aeb8b3':'var(--brand)'});
+    document.getElementById('nextButton').addEventListener('click',()=>{const toast=document.getElementById('toast');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2600)});
+  </script>
+</body>
+</html>
