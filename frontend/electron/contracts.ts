@@ -44,6 +44,7 @@ export type OcrAppApi = {
   healthOcr(): Promise<{ tesseract: string; languages: string[]; tessdataPrefix: string }>;
   createWorkspace(input: z.input<typeof workspaceCreateSchema>): Promise<WorkspaceSummary>;
   openWorkspace(input: z.input<typeof workspaceOpenSchema>): Promise<WorkspaceSummary>;
+  inspectWorkspace(directory: string): Promise<{ kind: "workspace" | "directory" | "missing"; directory: string }>;
   chooseWorkspace(mode: "create" | "open"): Promise<string | null>;
   chooseFiles(): Promise<string[]>;
   importFiles(input: z.input<typeof importFilesSchema>): Promise<DocumentSummary[]>;

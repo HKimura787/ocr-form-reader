@@ -1,11 +1,41 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { WorkspaceService } from "./workspace";
 
 const paths: string[] = [];
+const temporaryDirectory = () => { const directory = mkdtempSync(join(tmpdir(), "ocr-workspace-")); paths.push(directory); return directory; };
 afterEach(() => { for (const path of paths.splice(0)) rmSync(path, { recursive: true, force: true }); });
+
 describe("WorkspaceService", () => {
-  it("creates required layout, imports a copied file, and releases lock", () => { const parent = mkdtempSync(join(tmpdir(), "ocr-workspace-")); paths.push(parent); const source = join(parent, "form.png"); writeFileSync(source, Buffer.from([0x89, 0x50, 0x4e, 0x47])); const service = new WorkspaceService(); const summary = service.create(parent, "Project"); expect(summary.name).toBe("Project"); expect(existsSync(join(summary.directory, "workspace.json"))).toBe(true); expect(existsSync(join(summary.directory, "project.sqlite3"))).toBe(true); const docs = service.importFiles([source]); expect(docs).toHaveLength(1); expect(existsSync(join(summary.directory, docs[0].relativePath))).toBe(true); service.close(); expect(existsSync(join(summary.directory, "Project.ocrworkspace.lock"))).toBe(false); });
+  it("initializes the selected empty directory itself", () => {
+    const directory = temporaryDirectory(); const service = new WorkspaceService();
+    const summary = service.create(directory, "Project");
+    expect(summary.directory).toBe(directory); expect(summary.name).toBe("Project");
+    expect(existsSync(join(directory, "workspace.json"))).toBe(true); expect(existsSync(join(directory, "project.sqlite3"))).toBe(true);
+    service.close(); expect(existsSync(join(directory, `${basename(directory)}.lock`))).toBe(false);
+  });
+
+  it("preserves files in a non-workspace directory while initializing it", () => {
+    const directory = temporaryDirectory(); const marker = join(directory, "existing.txt"); writeFileSync(marker, "keep me");
+    const service = new WorkspaceService(); expect(service.inspect(directory).kind).toBe("directory"); service.create(directory, "Existing files");
+    expect(readFileSync(marker, "utf8")).toBe("keep me"); service.close();
+  });
+
+  it("detects and opens a valid workspace", () => {
+    const directory = temporaryDirectory(); const creator = new WorkspaceService(); creator.create(directory, "Valid"); creator.close();
+    const opener = new WorkspaceService(); expect(opener.inspect(directory).kind).toBe("workspace"); expect(opener.open(directory).name).toBe("Valid"); opener.close();
+  });
+
+  it("rejects a path that cannot be initialized without overwriting it", () => {
+    const directory = temporaryDirectory(); writeFileSync(join(directory, "files"), "reserved path collision"); const service = new WorkspaceService();
+    expect(() => service.create(directory, "Blocked")).toThrow(); expect(existsSync(join(directory, "workspace.json"))).toBe(false);
+  });
+
+  it("imports a copied file after creation", () => {
+    const directory = temporaryDirectory(); const source = join(temporaryDirectory(), "form.png"); writeFileSync(source, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    const service = new WorkspaceService(); service.create(directory, "Import"); const docs = service.importFiles([source]);
+    expect(docs).toHaveLength(1); expect(existsSync(join(directory, docs[0].relativePath))).toBe(true); service.close();
+  });
 });

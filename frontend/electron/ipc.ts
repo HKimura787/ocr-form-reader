@@ -19,6 +19,7 @@ export function registerIpc(): void {
   const chooseOpenPath = async (options: Electron.OpenDialogOptions): Promise<string | null> => { if (e2eOpenPaths) return e2eOpenPaths.shift() ?? null; const result = await dialog.showOpenDialog(options); return result.canceled ? null : result.filePaths[0]; };
   ipcMain.handle("workspace:choose", async (_event, mode: unknown) => { if (mode !== "create" && mode !== "open") throw new Error("invalid mode"); return chooseOpenPath({ title: mode === "create" ? "保存先フォルダーを選択" : "ワークスペースを選択", properties: ["openDirectory", ...(mode === "create" ? ["createDirectory" as const] : [])] }); });
   ipcMain.handle("workspace:create", (_event, raw: unknown) => { const input = workspaceCreateSchema.parse(raw); return workspace.create(input.directory, input.name); });
+  ipcMain.handle("workspace:inspect", (_event, raw: unknown) => workspace.inspect(workspaceOpenSchema.parse({ directory: raw }).directory));
   ipcMain.handle("workspace:open", (_event, raw: unknown) => workspace.open(workspaceOpenSchema.parse(raw).directory));
   ipcMain.handle("files:choose", async () => { const selected = await chooseOpenPath({ properties: ["openFile", "multiSelections"], filters: [{ name: "帳票", extensions: ["pdf", "png", "jpg", "jpeg"] }] }); return selected ? [selected] : []; });
   ipcMain.handle("files:import", (_event, raw: unknown) => {

@@ -29,6 +29,7 @@ output/playwright/demo-data/
 output/playwright/e2e-*.png
 output/playwright/e2e-*.csv
 output/playwright/e2e-data/
+output/playwright/workspace-regression/
 frontend/ocr-worker.spec
 .agents/
 *.ocrworkspace/

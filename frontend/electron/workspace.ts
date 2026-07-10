@@ -1,12 +1,11 @@
 import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, openSync, closeSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, extname, join, relative, resolve } from "node:path";
+import { basename, extname, join, resolve } from "node:path";
 import Decimal from "decimal.js";
 import type { DocumentSummary, ReviewItem, TableView, WorkspaceSummary } from "./contracts";
 
 const SCHEMA_VERSION = 1;
-const WORKSPACE_SUFFIX = ".ocrworkspace";
 const requiredDirectories = ["files", "exports", "cache", "logs"];
 
 const migration = `
@@ -32,15 +31,22 @@ export class WorkspaceService {
   private lockPath: string | null = null;
   private lockHandle: number | null = null;
 
-  create(parentDirectory: string, name: string): WorkspaceSummary {
-    const safe = name.replace(/[<>:"/\\|?*\x00-\x1F]/g, "-").trim() || "workspace";
-    const directory = resolve(parentDirectory, safe.endsWith(WORKSPACE_SUFFIX) ? safe : `${safe}${WORKSPACE_SUFFIX}`);
-    if (existsSync(directory)) throw new Error("同名のワークスペースが既に存在します。");
-    mkdirSync(directory, { recursive: false });
-    for (const child of requiredDirectories) mkdirSync(join(directory, child));
+  inspect(directory: string): { kind: "workspace" | "directory" | "missing"; directory: string } {
+    const root = resolve(directory);
+    if (!existsSync(root)) return { kind: "missing", directory: root };
+    if (!statSync(root).isDirectory()) throw new Error("選択した場所はフォルダーではありません。");
+    return { kind: existsSync(join(root, "workspace.json")) ? "workspace" : "directory", directory: root };
+  }
+
+  create(directory: string, name: string): WorkspaceSummary {
+    const root = resolve(directory);
+    if (!existsSync(root)) mkdirSync(root, { recursive: true });
+    if (!statSync(root).isDirectory()) throw new Error("選択した場所はフォルダーではありません。");
+    if (existsSync(join(root, "workspace.json")) || existsSync(join(root, "project.sqlite3"))) throw new Error("このフォルダーには既にワークスペースがあります。『既存ワークスペースを開く』を使用してください。");
+    for (const child of requiredDirectories) mkdirSync(join(root, child), { recursive: true });
     const id = randomUUID();
-    writeFileSync(join(directory, "workspace.json"), JSON.stringify({ id, name, schemaVersion: SCHEMA_VERSION, createdAt: new Date().toISOString() }, null, 2), "utf8");
-    this.open(directory);
+    writeFileSync(join(root, "workspace.json"), JSON.stringify({ id, name, schemaVersion: SCHEMA_VERSION, createdAt: new Date().toISOString() }, null, 2), { encoding: "utf8", flag: "wx" });
+    this.open(root);
     this.database().prepare("INSERT INTO workspace_meta(id,name,schema_version) VALUES(?,?,?)").run(id, name, SCHEMA_VERSION);
     return this.summary();
   }

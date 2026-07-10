@@ -7,7 +7,7 @@ const frontend = path.join(repo, "frontend");
 const output = path.join(repo, "output", "playwright");
 const parent = path.join(output, "e2e-data");
 const fixture = path.join(repo, "tests", "fixtures", "forms", "jcg-invoice-e2e-filled.png");
-const exportPath = path.join(output, "e2e-aggregate.csv");
+const exportPath = path.join(output, `e2e-aggregate-${process.pid}.csv`);
 const executablePath = path.join(frontend, "node_modules", "electron", "dist", "electron.exe");
 
 await mkdir(output, { recursive: true });
@@ -23,8 +23,9 @@ try {
   page.on("pageerror", (error) => rendererErrors.push(error.message));
   await page.setViewportSize({ width: 1500, height: 900 });
   await expect(page.getByRole("heading", { name: "OCR Form Reader" })).toBeVisible();
-  await page.evaluate(() => { window.prompt = () => "Tesseract E2E"; });
-  await page.getByRole("button", { name: "新規ワークスペース" }).click();
+  await page.getByRole("button", { name: "新しいワークスペースを作成" }).click();
+  await page.getByLabel("ワークスペース名").fill("Tesseract E2E");
+  await page.getByRole("button", { name: "保存先を選んで作成" }).click();
   await expect(page.getByText("ワークスペースを作成しました")).toBeVisible();
   await page.getByRole("button", { name: "帳票を取り込む" }).click();
   await expect(page.getByText("jcg-invoice-e2e-filled.png", { exact: true }).first()).toBeVisible();

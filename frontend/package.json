@@ -18,7 +18,8 @@
     "package": "pnpm build:worker && pnpm build && electron-builder",
     "preview": "vite preview --host 127.0.0.1",
     "test:e2e": "playwright test",
-    "test:e2e:electron": "node scripts/capture-electron-demo.mjs"
+    "test:e2e:electron": "node scripts/capture-electron-demo.mjs",
+    "test:e2e:workspace": "node scripts/workspace-regression.mjs"
   },
   "build": {
     "appId": "jp.ocrformreader.desktop",
