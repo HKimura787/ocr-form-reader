@@ -36,3 +36,7 @@ frontend/ocr-worker.spec
 *.ocrworkspace.lock
 .DS_Store
 Thumbs.db
+.ocr-form-reader/
+/test_data/workspace.json
+/test_data/test_data.lock
+/test_data/files/
