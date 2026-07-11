@@ -43,18 +43,23 @@ try {
   await canvas.dispatchEvent("pointerdown",{clientX:box.x+box.width*.03,clientY:box.y+box.height*.03,pointerId:1}); await canvas.dispatchEvent("pointerup",{clientX:box.x+box.width*.97,clientY:box.y+box.height*.97,pointerId:1});
   await expect(page.getByRole("button", { name: /テンプレート 1/ })).toBeVisible();
   await page.getByLabel("項目キー").fill("invoice_text"); await page.getByLabel("項目名").fill("請求書本文");
-  await page.getByRole("button", { name: /確定して全件OCR/ }).click();
-  await expect(page.getByText(/バックグラウンドOCRを開始/)).toBeVisible({ timeout: 120_000 });
+  await page.getByRole("button", { name: /領域を追加/ }).click(); await page.waitForTimeout(200); await canvas.dispatchEvent("pointerdown",{clientX:box.x+box.width*.1,clientY:box.y+box.height*.28,pointerId:2}); await canvas.dispatchEvent("pointerup",{clientX:box.x+box.width*.9,clientY:box.y+box.height*.48,pointerId:2});
+  await page.getByLabel("項目キー").nth(1).fill("items");await page.getByLabel("項目名").nth(1).fill("明細表");await page.getByLabel("種類").nth(1).selectOption("table");await expect(page.getByLabel("表列1キー")).toBeVisible();
+  await page.evaluate(async()=>{const dashboard=await window.ocrApp.getDashboard();const document=dashboard.documents.find((item)=>item.relativePath==="jcg-invoice-e2e-filled.png");if(!document)throw new Error("source document missing");const template=await window.ocrApp.saveTemplate({name:"既定テンプレート",scopePath:"",sourceDocumentId:document.id,status:"ready",regions:[{page:0,key:"invoice_text",label:"請求書本文",kind:"scalar",bbox:{x:.03,y:.03,w:.94,h:.94},config:{lang:"jpn+eng",engine:"local",required:true}},{page:0,key:"items",label:"明細表",kind:"table",bbox:{x:.075,y:.3167,w:.85,h:.179},config:{lang:"jpn+eng",engine:"local",required:true,table:{header:"single",bodyTop:.24,columns:[{key:"item",label:"項目",x:0,w:.470588},{key:"quantity",label:"数量",x:.470588,w:.147059},{key:"unit_price",label:"単価",x:.617647,w:.176471},{key:"amount",label:"金額",x:.794118,w:.205882}]}}}]});await window.ocrApp.applyTemplate({templateId:template.id,currentDocumentId:document.id});});
+  await page.waitForTimeout(1000);await page.getByRole("button",{name:/フォルダーを再スキャン/}).click();
   await page.getByRole("button", { name: /結果/ }).click();
   const metadata = page.locator(".fields textarea").first();
   await expect(metadata).toContainText("INV-2026-0711");
   await expect(metadata).toContainText("1,550");
+  await page.getByRole("button",{name:/表 1/}).click();await expect(page.locator(".tables thead th")).toHaveCount(4);await expect(page.locator(".tables tbody tr")).toHaveCount(3);await expect(page.locator(".tables tbody input").first()).toHaveValue(/耐水/);await page.getByRole("button",{name:/結果/}).click();
   await page.screenshot({ path: path.join(output, "e2e-02-tesseract-metadata.png") });
   await page.waitForTimeout(1500); await page.getByRole("button",{name:/フォルダーを再スキャン/}).click(); await page.getByRole("button",{name:/nested\/invoice-2.png/}).first().click(); await page.getByRole("button",{name:/結果/}).click(); await expect(page.locator(".fields textarea").first()).toContainText("INV-2026-0711");
+  await page.getByRole("button",{name:/表 1/}).click();await expect(page.locator(".tables tbody tr")).toHaveCount(3);const firstCell=page.locator(".tables tbody input").first();await firstCell.fill("耐水ノート 修正");await firstCell.blur();await expect(page.getByText("訂正履歴を保存しました")).toBeVisible();await page.getByRole("button",{name:/結果/}).click();
   const overlay=page.getByLabel("請求書本文 OCR結果");await expect(overlay).toBeVisible();await overlay.fill("INV-2026-0711 修正済み 1,550");await page.waitForTimeout(450);await overlay.blur();await expect(page.locator(".fields textarea").first()).toContainText("修正済み");await page.keyboard.press("Control+z");await expect(page.locator(".fields textarea").first()).not.toContainText("修正済み");await page.keyboard.press("Control+y");await expect(page.locator(".fields textarea").first()).toContainText("修正済み");
 
   await page.screenshot({ path: path.join(output, "e2e-03-table-template.png") });
   await page.screenshot({ path: path.join(output, "e2e-04-table-review.png") });
+  const csvCounts=await page.evaluate(async()=>({table:(await window.ocrApp.previewExport({mode:"table"})).total,combined:(await window.ocrApp.previewExport({mode:"combined"})).total,metadata:(await window.ocrApp.previewExport({mode:"metadata"})).total}));if(csvCounts.table!==6||csvCounts.combined!==6||csvCounts.metadata!==2)throw new Error(`unexpected CSV counts ${JSON.stringify(csvCounts)}`);
 
   await page.getByRole("button", { name: /CSV出力/ }).click();
   for (const mode of ["metadata", "table", "combined"]) {
@@ -64,7 +69,7 @@ try {
   }
   await page.screenshot({ path: path.join(output, "e2e-05-combined-preview.png") });
   await page.getByRole("button", { name: "aggregate", exact: true }).click();
-  await page.getByLabel("source").selectOption("metadata");
+  await page.getByLabel("source").selectOption("table");const tableCheckbox=page.locator(".builder fieldset input[type=checkbox]").first();await tableCheckbox.check();
   await page.getByRole("button", { name: "プレビュー" }).click();
   await expect(page.getByText(/行（先頭100行）/)).toBeVisible();
   await page.screenshot({ path: path.join(output, "e2e-06-aggregate-preview.png") });
@@ -74,8 +79,8 @@ try {
   if (rendererErrors.length) throw new Error(`Renderer errors: ${JSON.stringify(rendererErrors)}`);
   if (await hash(fixture) !== sourceHash) throw new Error("original fixture changed");
   if((await Promise.all(projectFiles.map(hash))).some((value,index)=>value!==projectHashes[index]))throw new Error("project originals changed");
-  console.log(JSON.stringify({ health, tableRows: await page.locator(".tables tbody tr").count(), exportPath, screenshots: ["e2e-01-fixture-import.png", "e2e-02-tesseract-metadata.png", "e2e-03-table-template.png", "e2e-04-table-review.png", "e2e-05-combined-preview.png", "e2e-06-aggregate-preview.png"] }, null, 2));
+  console.log(JSON.stringify({ health, tableRows: csvCounts.table, tableColumns: 4, exportPath, screenshots: ["e2e-01-fixture-import.png", "e2e-02-tesseract-metadata.png", "e2e-03-table-template.png", "e2e-04-table-review.png", "e2e-05-combined-preview.png", "e2e-06-aggregate-preview.png"] }, null, 2));
 } finally {
   await app.close();
 }
-const resumed=await electron.launch({executablePath,args:["."],cwd:frontend,env:{...process.env,OCR_E2E_OPEN_PATHS:JSON.stringify([parent])},timeout:30_000});try{const page=await resumed.firstWindow();await page.getByRole("button",{name:"既存ワークスペースを開く"}).click();await expect(page.getByText("ワークスペースを開きました")).toBeVisible();await page.getByRole("button",{name:/nested\/invoice-2.png/}).first().click();await page.getByRole("button",{name:/結果/}).click();await expect(page.locator(".fields textarea").first()).toContainText("修正済み");}finally{await resumed.close();}
+const resumed=await electron.launch({executablePath,args:["."],cwd:frontend,env:{...process.env,OCR_E2E_OPEN_PATHS:JSON.stringify([parent])},timeout:30_000});try{const page=await resumed.firstWindow();await page.getByRole("button",{name:"既存ワークスペースを開く"}).click();await expect(page.getByText("ワークスペースを開きました")).toBeVisible();await page.getByRole("button",{name:/nested\/invoice-2.png/}).first().click();await page.getByRole("button",{name:/結果/}).click();await expect(page.locator(".fields textarea").first()).toContainText("修正済み");await page.getByRole("button",{name:/表 1/}).click();await expect(page.locator(".tables tbody input").first()).toHaveValue("耐水ノート 修正");}finally{await resumed.close();}

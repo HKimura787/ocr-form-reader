@@ -5,6 +5,10 @@
 .regionOverlay { position: absolute; border: 2px solid #22b8bd; background: #22b8bd20; pointer-events: none; }
 .regionOverlay b { position: absolute; left: -2px; top: -24px; background: #176b6d; color: white; padding: 3px 7px; font-size: 10px; white-space: nowrap; }
 .overlayEditor { margin-left: 5px; width: min(220px, 45vw); border: 1px solid #75dadd; border-radius: 3px; padding: 2px 5px; background: white; color: #17242e; pointer-events: auto; }
+.columnBoundary { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffca5c; pointer-events: none; }
+.tableRegionConfig { border: 1px solid #b9d7d8; border-radius: 6px; margin: 8px 0; padding: 8px; }
+.tableRegionConfig > label { display: inline-flex; gap: 5px; align-items: center; margin-right: 10px; font-size: 11px; }
+.tableColumnConfig { display: grid !important; grid-template-columns: 1fr 1fr 70px 70px !important; gap: 5px; margin-top: 5px; }
 .previewActions { display: flex; gap: 8px; padding: 0 12px 12px; flex-wrap: wrap; }
 .templateFields { padding: 12px; overflow: auto; }
 .templateFields section { border: 1px solid #dbe3e6; border-left: 4px solid #258588; border-radius: 7px; padding: 10px; margin-bottom: 9px; }
