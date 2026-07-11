@@ -1,5 +1,5 @@
 import { _electron as electron, expect } from "@playwright/test";
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const repo = path.resolve(import.meta.dirname, "../..");
@@ -7,7 +7,7 @@ const frontend = path.join(repo, "frontend");
 const sandbox = path.join(repo, "output", "playwright", "workspace-regression");
 const selected = path.join(sandbox, "selected-folder");
 const executablePath = path.join(frontend, "node_modules", "electron", "dist", "electron.exe");
-await rm(sandbox, { recursive: true, force: true }); await mkdir(selected, { recursive: true }); await cp(path.join(repo, "test_data"), selected, { recursive: true }); await writeFile(path.join(selected, "existing.txt"), "preserve");
+await rm(sandbox, { recursive: true, force: true }); await mkdir(selected, { recursive: true }); for (const file of ["test1.jpg", "test2.png", "test3.png"]) await copyFile(path.join(repo,"test_data",file),path.join(selected,file)); await writeFile(path.join(selected, "existing.txt"), "preserve");
 
 async function launch(paths) { return electron.launch({ executablePath, args: ["."], cwd: frontend, env: { ...process.env, OCR_E2E_OPEN_PATHS: JSON.stringify(paths) }, timeout: 30_000 }); }
 

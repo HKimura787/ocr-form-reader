@@ -1,0 +1,12 @@
+.documentCanvas { position: relative; flex: 1; min-height: 0; margin: 12px; background: #39444a; overflow: auto; display: grid; place-items: center; user-select: none; }
+.documentCanvas > img, .documentCanvas > object { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.documentCanvas > object { width: 100%; height: 100%; }
+.documentCanvas.drawing { cursor: crosshair; }
+.regionOverlay { position: absolute; border: 2px solid #22b8bd; background: #22b8bd20; pointer-events: none; }
+.regionOverlay b { position: absolute; left: -2px; top: -24px; background: #176b6d; color: white; padding: 3px 7px; font-size: 10px; white-space: nowrap; }
+.overlayEditor { margin-left: 5px; width: min(220px, 45vw); border: 1px solid #75dadd; border-radius: 3px; padding: 2px 5px; background: white; color: #17242e; pointer-events: auto; }
+.previewActions { display: flex; gap: 8px; padding: 0 12px 12px; flex-wrap: wrap; }
+.templateFields { padding: 12px; overflow: auto; }
+.templateFields section { border: 1px solid #dbe3e6; border-left: 4px solid #258588; border-radius: 7px; padding: 10px; margin-bottom: 9px; }
+.templateFields section > div { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
+.templateFields input, .templateFields select { min-width: 0; border: 1px solid #ccd6db; border-radius: 5px; padding: 7px; }

@@ -13,8 +13,8 @@ describe("WorkspaceService", () => {
     const directory = temporaryDirectory(); const service = new WorkspaceService();
     const summary = service.create(directory, "Project");
     expect(summary.directory).toBe(directory); expect(summary.name).toBe("Project");
-    expect(existsSync(join(directory, "workspace.json"))).toBe(true); expect(existsSync(join(directory, "project.sqlite3"))).toBe(true);
-    service.close(); expect(existsSync(join(directory, `${basename(directory)}.lock`))).toBe(false);
+    expect(existsSync(join(directory, ".ocr-form-reader", "workspace.json"))).toBe(true); expect(existsSync(join(directory, ".ocr-form-reader", "project.sqlite3"))).toBe(true);
+    service.close(); expect(existsSync(join(directory, ".ocr-form-reader", "project.lock"))).toBe(false);
   });
 
   it("preserves files in a non-workspace directory while initializing it", () => {
@@ -29,7 +29,7 @@ describe("WorkspaceService", () => {
   });
 
   it("rejects a path that cannot be initialized without overwriting it", () => {
-    const directory = temporaryDirectory(); writeFileSync(join(directory, "files"), "reserved path collision"); const service = new WorkspaceService();
+    const directory = temporaryDirectory(); writeFileSync(join(directory, ".ocr-form-reader"), "reserved path collision"); const service = new WorkspaceService();
     expect(() => service.create(directory, "Blocked")).toThrow(); expect(existsSync(join(directory, "workspace.json"))).toBe(false);
   });
 

@@ -10,9 +10,11 @@ export const workspaceCreateSchema = z.object({ name: z.string().trim().min(1).m
 export const workspaceOpenSchema = z.object({ directory: z.string().min(1) });
 export const importFilesSchema = z.object({ paths: z.array(z.string().min(1)).min(1).max(500) });
 export const processDocumentSchema = z.object({ documentId: z.string().uuid(), lang: z.string().regex(/^[A-Za-z0-9_+.-]+$/).default("jpn+eng") });
+export const templateRegionSchema = z.object({ id: z.string().uuid().optional(), page: z.number().int().min(0).default(0), key: z.string().regex(/^[A-Za-z0-9_.-]+$/), label: z.string().trim().min(1).max(100), kind: z.enum(["scalar", "table"]), bbox: bboxSchema, config: z.object({ lang: z.string().default("jpn+eng"), engine: z.enum(["local", "cloud", "local_then_cloud"]).default("local"), required: z.boolean().default(false), unit: z.string().max(30).optional(), normalization: z.string().max(100).optional() }).default({ lang: "jpn+eng", engine: "local", required: false }) });
+export const templateSaveSchema = z.object({ id: z.string().uuid().optional(), name: z.string().trim().min(1).max(120), scopePath: z.string().default(""), sourceDocumentId: z.string().uuid(), status: z.enum(["draft", "ready"]).default("draft"), regions: z.array(templateRegionSchema).min(1).max(100) });
 export const tableColumnSchema = z.object({ key: z.string().regex(/^[A-Za-z0-9_.-]+$/), label: z.string().min(1).max(100), bbox: bboxSchema });
 export const processTableSchema = z.object({ documentId: z.string().uuid(), page: z.number().int().min(0), tableKey: z.string().regex(/^[A-Za-z0-9_.-]+$/), name: z.string().min(1).max(100), columns: z.array(tableColumnSchema).min(1).max(30), lang: z.string().regex(/^[A-Za-z0-9_+.-]+$/).default("jpn+eng") });
-export const correctionSchema = z.object({ resultId: z.string().uuid(), value: z.string().max(100_000), status: z.enum(["review", "confirmed", "corrected"]) });
+export const correctionSchema = z.object({ resultId: z.string().uuid(), value: z.string().max(100_000), status: z.enum(["review", "confirmed", "corrected"]), undoOf: z.string().uuid().optional() });
 export const secretSchema = z.object({ provider: providerSchema, apiKey: z.string().min(1).max(4096) });
 
 export const aggregateExpressionSchema = z.discriminatedUnion("kind", [
@@ -37,6 +39,8 @@ export const cloudExtractSchema = z.object({ documentId: z.string().uuid(), page
 
 export type WorkspaceSummary = { id: string; name: string; directory: string; fileCount: number; reviewCount: number; confirmedCount: number };
 export type DocumentSummary = { id: string; originalName: string; relativePath: string; mimeType: string; size: number; pageCount: number; status: string; importedAt: string };
+export type TemplateRegion = z.infer<typeof templateRegionSchema> & { id: string };
+export type TemplateView = { id: string; name: string; scopePath: string; revision: number; status: "draft" | "ready"; sourceDocumentId: string; regions: TemplateRegion[] };
 export type ReviewItem = { id: string; documentId: string; documentName: string; key: string; label: string; rawValue: string; correctedValue: string | null; normalizedValue: string | null; unit: string | null; confidence: number; status: string; provenance: { attempts?: Array<{ provider: AiProvider; model: string; latencyMs: number; usage?: Record<string, number>; error?: string }>; crop?: z.infer<typeof bboxSchema> } | null };
 export type TableView = { id: string; documentId: string; tableKey: string; name: string; columns: string[]; rows: Array<{ id: string; cells: Record<string, { id: string; value: string; normalizedValue: string | null; confidence: number; status: string }> }> };
 
@@ -48,11 +52,17 @@ export type OcrAppApi = {
   chooseWorkspace(mode: "create" | "open"): Promise<string | null>;
   chooseFiles(): Promise<string[]>;
   importFiles(input: z.input<typeof importFilesSchema>): Promise<DocumentSummary[]>;
+  scanProject(): Promise<DocumentSummary[]>;
+  previewUrl(documentId: string): Promise<string>;
+  getTemplates(): Promise<TemplateView[]>;
+  saveTemplate(input: z.input<typeof templateSaveSchema>): Promise<TemplateView>;
+  applyTemplate(input: { templateId: string; currentDocumentId: string }): Promise<{ batchId: string; processed: number }>;
+  markDocument(input: { documentId: string; status: "skipped" | "confirmed" }): Promise<void>;
   processDocument(input: z.input<typeof processDocumentSchema>): Promise<{ runId: string; fields: number; tables: number }>;
   processTable(input: z.input<typeof processTableSchema>): Promise<TableView>;
   cloudExtract(input: z.input<typeof cloudExtractSchema>): Promise<{ item: ReviewItem; attempts: Array<{ provider: AiProvider; model: string; latencyMs: number; usage?: Record<string, number>; error?: string }> }>;
   getDashboard(): Promise<{ workspace: WorkspaceSummary; documents: DocumentSummary[]; review: ReviewItem[]; tables: TableView[] }>;
-  correct(input: z.input<typeof correctionSchema>): Promise<void>;
+  correct(input: z.input<typeof correctionSchema>): Promise<string>;
   setSecret(input: z.input<typeof secretSchema>): Promise<void>;
   hasSecret(provider: AiProvider): Promise<boolean>;
   exportCsv(input: z.input<typeof exportRequestSchema>): Promise<{ path: string; rows: number }>;

@@ -16,16 +16,16 @@ const safeCell = (value: Value): string => {
 };
 
 export function metadataRows(db: Database.Database): ExportRow[] {
-  const base = db.prepare("SELECT d.id document_id,d.original_name document_name,s.key,COALESCE(s.normalized_value,s.corrected_value,s.raw_value,'') value FROM documents d LEFT JOIN ocr_runs r ON r.document_id=d.id AND r.is_current=1 LEFT JOIN scalar_results s ON s.run_id=r.id ORDER BY d.imported_at,s.created_at").all() as Array<Record<string, string | null>>;
+  const base = db.prepare("SELECT d.id document_id,d.original_name document_name,d.relative_path,d.status,s.key,COALESCE(s.normalized_value,s.corrected_value,s.raw_value,'') value FROM documents d LEFT JOIN ocr_runs r ON r.document_id=d.id AND r.is_current=1 LEFT JOIN scalar_results s ON s.run_id=r.id ORDER BY d.relative_path,s.created_at").all() as Array<Record<string, string | null>>;
   const rows = new Map<string, ExportRow>();
-  for (const item of base) { const id = String(item.document_id); const row = rows.get(id) ?? { document_id: id, document_name: String(item.document_name) }; if (item.key) row[item.key] = item.value ?? ""; rows.set(id, row); }
+  for (const item of base) { const id = String(item.document_id); const relativePath=String(item.relative_path); const folder=dirname(relativePath)==="."?"":dirname(relativePath).replace(/\\/g,"/"); const row = rows.get(id) ?? { document_id: id, document_name: String(item.document_name), relative_path:relativePath, folder, status:String(item.status) }; if (item.key) row[item.key] = item.value ?? ""; rows.set(id, row); }
   return [...rows.values()];
 }
 
 export function tableRows(db: Database.Database): ExportRow[] {
-  const cells = db.prepare("SELECT d.id document_id,d.original_name document_name,t.table_key,t.name table_name,tr.row_index,tc.column_key,COALESCE(tc.normalized_value,tc.corrected_value,tc.raw_value,'') value FROM table_instances t JOIN ocr_runs r ON r.id=t.run_id AND r.is_current=1 JOIN documents d ON d.id=t.document_id JOIN table_rows tr ON tr.table_id=t.id LEFT JOIN table_cells tc ON tc.row_id=tr.id ORDER BY d.imported_at,t.created_at,tr.row_index,tc.created_at").all() as Array<Record<string, string | number | null>>;
+  const cells = db.prepare("SELECT d.id document_id,d.original_name document_name,d.relative_path,d.status,t.table_key,t.name table_name,tr.row_index,tc.column_key,COALESCE(tc.normalized_value,tc.corrected_value,tc.raw_value,'') value FROM table_instances t JOIN ocr_runs r ON r.id=t.run_id AND r.is_current=1 JOIN documents d ON d.id=t.document_id JOIN table_rows tr ON tr.table_id=t.id LEFT JOIN table_cells tc ON tc.row_id=tr.id ORDER BY d.relative_path,t.created_at,tr.row_index,tc.created_at").all() as Array<Record<string, string | number | null>>;
   const rows = new Map<string, ExportRow>();
-  for (const cell of cells) { const id = `${cell.document_id}:${cell.table_key}:${cell.row_index}`; const row = rows.get(id) ?? { document_id: String(cell.document_id), document_name: String(cell.document_name), table_key: String(cell.table_key), table_name: String(cell.table_name), row_index: Number(cell.row_index) + 1 }; if (cell.column_key) row[String(cell.column_key)] = cell.value === null ? "" : String(cell.value); rows.set(id, row); }
+  for (const cell of cells) { const id = `${cell.document_id}:${cell.table_key}:${cell.row_index}`; const relativePath=String(cell.relative_path),folder=dirname(relativePath)==="."?"":dirname(relativePath).replace(/\\/g,"/"); const row = rows.get(id) ?? { document_id: String(cell.document_id), document_name: String(cell.document_name), relative_path:relativePath, folder, status:String(cell.status), table_key: String(cell.table_key), table_name: String(cell.table_name), row_index: Number(cell.row_index) + 1 }; if (cell.column_key) row[String(cell.column_key)] = cell.value === null ? "" : String(cell.value); rows.set(id, row); }
   return [...rows.values()];
 }
 

@@ -1,12 +1,16 @@
 import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, openSync, closeSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, extname, join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, openSync, closeSync, readFileSync, readdirSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from "node:fs";
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import Decimal from "decimal.js";
-import type { DocumentSummary, ReviewItem, TableView, WorkspaceSummary } from "./contracts";
+import type { DocumentSummary, ReviewItem, TableView, TemplateView, WorkspaceSummary } from "./contracts";
 
 const SCHEMA_VERSION = 1;
 const requiredDirectories = ["files", "exports", "cache", "logs"];
+const APP_DIRECTORY = ".ocr-form-reader";
+const supportedExtensions = new Set([".pdf", ".png", ".jpg", ".jpeg"]);
+const ignoredNames = new Set([APP_DIRECTORY, ".DS_Store", "Thumbs.db", "desktop.ini"]);
+const mimeFor = (name: string) => extname(name).toLowerCase() === ".pdf" ? "application/pdf" : extname(name).toLowerCase() === ".png" ? "image/png" : "image/jpeg";
 
 const migration = `
 PRAGMA foreign_keys=ON;
@@ -22,7 +26,11 @@ CREATE TABLE IF NOT EXISTS table_cells(id TEXT PRIMARY KEY,row_id TEXT NOT NULL 
 CREATE TABLE IF NOT EXISTS corrections(id TEXT PRIMARY KEY,result_type TEXT NOT NULL,result_id TEXT NOT NULL,previous_value TEXT,next_value TEXT NOT NULL,status TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS unit_catalog(id TEXT PRIMARY KEY,dimension TEXT NOT NULL,source_unit TEXT NOT NULL,target_unit TEXT NOT NULL,multiplier TEXT NOT NULL,offset TEXT NOT NULL DEFAULT '0',decimals INTEGER,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(dimension,source_unit,target_unit));
 CREATE TABLE IF NOT EXISTS export_definitions(id TEXT PRIMARY KEY,name TEXT NOT NULL,revision INTEGER NOT NULL,definition_json TEXT NOT NULL,is_current INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
-PRAGMA user_version=1;`;
+CREATE TABLE IF NOT EXISTS templates(id TEXT PRIMARY KEY,name TEXT NOT NULL,scope_path TEXT NOT NULL DEFAULT '',revision INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'draft',source_document_id TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS template_regions(id TEXT PRIMARY KEY,template_id TEXT NOT NULL REFERENCES templates(id),page INTEGER NOT NULL DEFAULT 0,key TEXT NOT NULL,label TEXT NOT NULL,kind TEXT NOT NULL,bbox_json TEXT NOT NULL,config_json TEXT NOT NULL DEFAULT '{}',sort_order INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS batches(id TEXT PRIMARY KEY,template_id TEXT NOT NULL REFERENCES templates(id),status TEXT NOT NULL,filter_json TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS batch_items(id TEXT PRIMARY KEY,batch_id TEXT NOT NULL REFERENCES batches(id),document_id TEXT NOT NULL REFERENCES documents(id),ordinal INTEGER NOT NULL,status TEXT NOT NULL,error TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+PRAGMA user_version=2;`;
 
 type DbRow = Record<string, string | number | null>;
 export class WorkspaceService {
@@ -30,22 +38,26 @@ export class WorkspaceService {
   private directory: string | null = null;
   private lockPath: string | null = null;
   private lockHandle: number | null = null;
+  private managementDirectory: string | null = null;
+  private watcher: FSWatcher | null = null;
+  private scanTimer: NodeJS.Timeout | null = null;
 
   inspect(directory: string): { kind: "workspace" | "directory" | "missing"; directory: string } {
     const root = resolve(directory);
     if (!existsSync(root)) return { kind: "missing", directory: root };
     if (!statSync(root).isDirectory()) throw new Error("選択した場所はフォルダーではありません。");
-    return { kind: existsSync(join(root, "workspace.json")) ? "workspace" : "directory", directory: root };
+    return { kind: existsSync(join(root, APP_DIRECTORY, "workspace.json")) || existsSync(join(root, "workspace.json")) ? "workspace" : "directory", directory: root };
   }
 
   create(directory: string, name: string): WorkspaceSummary {
     const root = resolve(directory);
     if (!existsSync(root)) mkdirSync(root, { recursive: true });
     if (!statSync(root).isDirectory()) throw new Error("選択した場所はフォルダーではありません。");
-    if (existsSync(join(root, "workspace.json")) || existsSync(join(root, "project.sqlite3"))) throw new Error("このフォルダーには既にワークスペースがあります。『既存ワークスペースを開く』を使用してください。");
-    for (const child of requiredDirectories) mkdirSync(join(root, child), { recursive: true });
+    const management = join(root, APP_DIRECTORY);
+    if (existsSync(join(management, "workspace.json")) || existsSync(join(root, "workspace.json"))) throw new Error("このフォルダーには既にワークスペースがあります。『既存ワークスペースを開く』を使用してください。");
+    mkdirSync(management, { recursive: true }); for (const child of ["exports", "cache", "logs"]) mkdirSync(join(management, child), { recursive: true });
     const id = randomUUID();
-    writeFileSync(join(root, "workspace.json"), JSON.stringify({ id, name, schemaVersion: SCHEMA_VERSION, createdAt: new Date().toISOString() }, null, 2), { encoding: "utf8", flag: "wx" });
+    writeFileSync(join(management, "workspace.json"), JSON.stringify({ id, name, schemaVersion: 2, createdAt: new Date().toISOString() }, null, 2), { encoding: "utf8", flag: "wx" });
     this.open(root);
     this.database().prepare("INSERT INTO workspace_meta(id,name,schema_version) VALUES(?,?,?)").run(id, name, SCHEMA_VERSION);
     return this.summary();
@@ -54,27 +66,60 @@ export class WorkspaceService {
   open(directory: string): WorkspaceSummary {
     this.close();
     const root = resolve(directory);
-    const descriptor = join(root, "workspace.json");
+    const management = join(root, APP_DIRECTORY); mkdirSync(management, { recursive: true });
+    const legacyDescriptor = join(root, "workspace.json"); const descriptor = existsSync(join(management, "workspace.json")) ? join(management, "workspace.json") : legacyDescriptor;
     if (!existsSync(descriptor)) throw new Error("workspace.jsonが見つかりません。");
     const parsed = JSON.parse(readFileSync(descriptor, "utf8")) as { id?: string; name?: string; schemaVersion?: number };
     if (!parsed.id || !parsed.name) throw new Error("workspace.jsonが不正です。");
-    for (const child of requiredDirectories) mkdirSync(join(root, child), { recursive: true });
-    const lockPath = join(root, `${basename(root)}.lock`);
+    for (const child of ["exports", "cache", "logs"]) mkdirSync(join(management, child), { recursive: true });
+    if (descriptor === legacyDescriptor && !existsSync(join(management, "workspace.json"))) copyFileSync(legacyDescriptor, join(management, "workspace.json"));
+    const legacyDb = join(root, "project.sqlite3"); const databasePath = join(management, "project.sqlite3"); if (!existsSync(databasePath) && existsSync(legacyDb)) { copyFileSync(legacyDb, `${databasePath}.v1-backup`); copyFileSync(legacyDb, databasePath); }
+    const lockPath = join(management, "project.lock");
     try { this.lockHandle = openSync(lockPath, "wx"); writeFileSync(this.lockHandle, JSON.stringify({ pid: process.pid, openedAt: new Date().toISOString() })); }
     catch { throw new Error("このワークスペースは別のプロセスで開かれています。異常終了後なら.lockファイルを確認してください。"); }
     this.lockPath = lockPath;
     this.directory = root;
-    this.db = new Database(join(root, "project.sqlite3"));
+    this.managementDirectory = management;
+    this.db = new Database(databasePath);
     this.db.pragma("journal_mode = WAL"); this.db.pragma("foreign_keys = ON"); this.db.pragma("busy_timeout = 5000");
     this.db.exec(migration);
     const scalarColumns = this.db.prepare("PRAGMA table_info(scalar_results)").all() as Array<{ name: string }>;
     if (!scalarColumns.some((column) => column.name === "provenance_json")) this.db.exec("ALTER TABLE scalar_results ADD COLUMN provenance_json TEXT");
+    const documentColumns = this.db.prepare("PRAGMA table_info(documents)").all() as Array<{ name: string }>;
+    for (const [name, definition] of [["path_key","TEXT"],["mtime_ms","INTEGER"],["missing_at","TEXT"],["source_mode","TEXT NOT NULL DEFAULT 'referenced'"]] as const) if (!documentColumns.some((column) => column.name === name)) this.db.exec(`ALTER TABLE documents ADD COLUMN ${name} ${definition}`);
+    const correctionColumns = this.db.prepare("PRAGMA table_info(corrections)").all() as Array<{name:string}>; if(!correctionColumns.some((column)=>column.name==="sequence"))this.db.exec("ALTER TABLE corrections ADD COLUMN sequence INTEGER");if(!correctionColumns.some((column)=>column.name==="undo_of"))this.db.exec("ALTER TABLE corrections ADD COLUMN undo_of TEXT");
+    this.scanProject(); this.startWatcher();
     return this.summary(parsed);
   }
 
-  close(): void { if (this.db) this.db.close(); this.db = null; if (this.lockHandle !== null) closeSync(this.lockHandle); this.lockHandle = null; if (this.lockPath) rmSync(this.lockPath, { force: true }); this.lockPath = null; this.directory = null; }
+  close(): void { this.watcher?.close(); this.watcher = null; if (this.scanTimer) clearTimeout(this.scanTimer); this.scanTimer = null; if (this.db) this.db.close(); this.db = null; if (this.lockHandle !== null) closeSync(this.lockHandle); this.lockHandle = null; if (this.lockPath) rmSync(this.lockPath, { force: true }); this.lockPath = null; this.directory = null; this.managementDirectory = null; }
   database(): Database.Database { if (!this.db) throw new Error("ワークスペースが開かれていません。"); return this.db; }
   root(): string { if (!this.directory) throw new Error("ワークスペースが開かれていません。"); return this.directory; }
+  managementRoot(): string { if (!this.managementDirectory) throw new Error("ワークスペースが開かれていません。"); return this.managementDirectory; }
+
+  scanProject(): DocumentSummary[] {
+    const root = this.root(); const db = this.database(); const found = new Set<string>();
+    const visit = (directory: string) => { for (const entry of readdirSync(directory, { withFileTypes: true })) { if (ignoredNames.has(entry.name) || entry.name.startsWith(".")) continue; const absolute = join(directory, entry.name); if (entry.isSymbolicLink()) continue; if (entry.isDirectory()) { visit(absolute); continue; } if (!entry.isFile() || !supportedExtensions.has(extname(entry.name).toLowerCase())) continue; const rel = relative(root, absolute).split(sep).join("/"); const key = process.platform === "win32" ? rel.toLocaleLowerCase("en-US") : rel; found.add(key); const stat = statSync(absolute); const existing = db.prepare("SELECT id,size,mtime_ms mtimeMs FROM documents WHERE path_key=? OR relative_path=?").get(key, rel) as { id: string; size: number; mtimeMs: number | null } | undefined; if (existing) { const changed = existing.size !== stat.size || Number(existing.mtimeMs ?? 0) !== Math.trunc(stat.mtimeMs); db.prepare("UPDATE documents SET relative_path=?,path_key=?,original_name=?,size=?,mtime_ms=?,missing_at=NULL,status=CASE WHEN ? THEN 'stale' ELSE status END,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(rel,key,entry.name,stat.size,Math.trunc(stat.mtimeMs),changed ? 1 : 0,existing.id); } else { db.prepare("INSERT INTO documents(id,original_name,relative_path,path_key,sha256,size,mtime_ms,mime_type,page_count,status,source_mode) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(randomUUID(),entry.name,rel,key,"",stat.size,Math.trunc(stat.mtimeMs),mimeFor(entry.name),1,"queued","referenced"); } } };
+    visit(root); const referenced = db.prepare("SELECT id,path_key pathKey FROM documents WHERE source_mode='referenced'").all() as Array<{id:string;pathKey:string|null}>; for (const item of referenced) if (!item.pathKey || !found.has(item.pathKey)) db.prepare("UPDATE documents SET status='missing',missing_at=COALESCE(missing_at,CURRENT_TIMESTAMP),updated_at=CURRENT_TIMESTAMP WHERE id=?").run(item.id);
+    return this.dashboard().documents;
+  }
+
+  private startWatcher(): void {
+    this.watcher?.close();
+    try { this.watcher = watch(this.root(), { recursive: true }, (_event, filename) => { const normalized = String(filename ?? "").split(sep).join("/"); if (!normalized || normalized === APP_DIRECTORY || normalized.startsWith(`${APP_DIRECTORY}/`) || normalized.split("/").some((part) => part.startsWith("."))) return; if (this.scanTimer) clearTimeout(this.scanTimer); this.scanTimer = setTimeout(() => { this.scanTimer = null; if (this.db) { try { this.scanProject(); } catch { /* a transient rename is reconciled by the next event/manual scan */ } } }, 400); }); }
+    catch { this.watcher = null; }
+  }
+
+  templates(): TemplateView[] {
+    const db = this.database(); const rows = db.prepare("SELECT id,name,scope_path scopePath,revision,status,source_document_id sourceDocumentId FROM templates ORDER BY revision DESC").all() as Array<Omit<TemplateView,"regions">>;
+    return rows.map((template) => ({ ...template, regions: (db.prepare("SELECT id,page,key,label,kind,bbox_json bboxJson,config_json configJson FROM template_regions WHERE template_id=? ORDER BY sort_order").all(template.id) as Array<{id:string;page:number;key:string;label:string;kind:"scalar"|"table";bboxJson:string;configJson:string}>).map((region) => ({ id: region.id, page: region.page, key: region.key, label: region.label, kind: region.kind, bbox: JSON.parse(region.bboxJson), config: JSON.parse(region.configJson) })) }));
+  }
+
+  saveTemplate(input: { name: string; scopePath: string; sourceDocumentId: string; status: "draft"|"ready"; regions: Array<{page:number;key:string;label:string;kind:"scalar"|"table";bbox:{x:number;y:number;w:number;h:number};config:Record<string,unknown>}> }): TemplateView {
+    const db = this.database(); const revision = Number((db.prepare("SELECT MAX(revision) value FROM templates WHERE scope_path=?").get(input.scopePath) as {value:number|null}).value ?? 0) + 1; const id = randomUUID();
+    db.transaction(() => { if (input.status === "ready") db.prepare("UPDATE templates SET status='superseded',updated_at=CURRENT_TIMESTAMP WHERE scope_path=? AND status='ready'").run(input.scopePath); db.prepare("INSERT INTO templates(id,name,scope_path,revision,status,source_document_id) VALUES(?,?,?,?,?,?)").run(id,input.name,input.scopePath,revision,input.status,input.sourceDocumentId); db.prepare("INSERT INTO template_revisions(id,revision,name,definition_json,is_current) VALUES(?,?,?,?,?)").run(id,revision,input.name,JSON.stringify(input),input.status === "ready" ? 1 : 0); input.regions.forEach((region,index) => db.prepare("INSERT INTO template_regions(id,template_id,page,key,label,kind,bbox_json,config_json,sort_order) VALUES(?,?,?,?,?,?,?,?,?)").run(randomUUID(),id,region.page,region.key,region.label,region.kind,JSON.stringify(region.bbox),JSON.stringify(region.config),index)); })();
+    return this.templates().find((template) => template.id === id)!;
+  }
 
   summary(fallback?: { id?: string; name?: string }): WorkspaceSummary {
     const meta = this.db?.prepare("SELECT id,name FROM workspace_meta LIMIT 1").get() as DbRow | undefined;
@@ -83,7 +128,7 @@ export class WorkspaceService {
   }
 
   importFiles(paths: string[]): DocumentSummary[] {
-    const db = this.database(); const root = this.root();
+    const db = this.database(); const root = this.root(); mkdirSync(join(root, "files"), { recursive: true });
     const insert = db.transaction((sourcePaths: string[]) => sourcePaths.map((source) => {
       const absolute = resolve(source); if (!existsSync(absolute)) throw new Error(`${source} が見つかりません。`);
       const stat = statSync(absolute); if (!stat.isFile()) throw new Error(`${source} はファイルではありません。`);
@@ -107,8 +152,8 @@ export class WorkspaceService {
     return { workspace: this.summary(), documents, review, tables };
   }
 
-  correct(resultId: string, value: string, status: string): void {
-    const db = this.database(); db.transaction(() => { const scalar = db.prepare("SELECT COALESCE(corrected_value,raw_value) value FROM scalar_results WHERE id=?").get(resultId) as DbRow | undefined; const cell = scalar ? undefined : db.prepare("SELECT COALESCE(corrected_value,raw_value) value FROM table_cells WHERE id=?").get(resultId) as DbRow | undefined; if (!scalar && !cell) throw new Error("対象の結果が見つかりません。"); const table = scalar ? "scalar_results" : "table_cells"; db.prepare(`UPDATE ${table} SET corrected_value=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).run(value, status, resultId); db.prepare("INSERT INTO corrections(id,result_type,result_id,previous_value,next_value,status) VALUES(?,?,?,?,?,?)").run(randomUUID(), scalar ? "scalar" : "cell", resultId, scalar?.value ?? cell?.value ?? null, value, status); })();
+  correct(resultId: string, value: string, status: string, undoOf?: string): string {
+    const db = this.database(); const correctionId=randomUUID(); db.transaction(() => { const scalar = db.prepare("SELECT COALESCE(corrected_value,raw_value) value FROM scalar_results WHERE id=?").get(resultId) as DbRow | undefined; const cell = scalar ? undefined : db.prepare("SELECT COALESCE(corrected_value,raw_value) value FROM table_cells WHERE id=?").get(resultId) as DbRow | undefined; if (!scalar && !cell) throw new Error("対象の結果が見つかりません。"); const table = scalar ? "scalar_results" : "table_cells"; db.prepare(`UPDATE ${table} SET corrected_value=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).run(value, status, resultId); const sequence=Number((db.prepare("SELECT MAX(sequence) value FROM corrections WHERE result_id=?").get(resultId) as {value:number|null}).value??0)+1; db.prepare("INSERT INTO corrections(id,result_type,result_id,previous_value,next_value,status,sequence,undo_of) VALUES(?,?,?,?,?,?,?,?)").run(correctionId, scalar ? "scalar" : "cell", resultId, scalar?.value ?? cell?.value ?? null, value, status,sequence,undoOf??null); })(); return correctionId;
   }
 
   normalize(value: string, dimension: string, sourceUnit: string, targetUnit: string): string | null {

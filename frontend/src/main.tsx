@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { AlertTriangle, CheckCircle2, Cloud, Database, Download, FilePlus2, FolderOpen, KeyRound, Loader2, ScanText, Settings2, Sparkles, Table2 } from "lucide-react";
 import type { AiProvider, DocumentSummary, ExportMode, ReviewItem, TableView, WorkspaceSummary } from "../electron/contracts";
 import "./styles.css";
+import "./workspace.css";
 import EnhancedApp from "./EnhancedApp";
 
 type Dashboard = { workspace: WorkspaceSummary; documents: DocumentSummary[]; review: ReviewItem[]; tables: TableView[] };
