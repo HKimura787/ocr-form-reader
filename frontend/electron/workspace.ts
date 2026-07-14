@@ -1,13 +1,14 @@
 import Database from "better-sqlite3";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, openSync, closeSync, readFileSync, readdirSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import Decimal from "decimal.js";
-import type { DocumentSummary, ReviewItem, TableView, TemplateView, WorkspaceSummary } from "./contracts";
+import type { DocumentSummary, ReviewItem, TableView, TemplateView, TreePatch, WorkspaceSummary } from "./contracts";
 
 const SCHEMA_VERSION = 1;
-const requiredDirectories = ["files", "exports", "cache", "logs"];
 const APP_DIRECTORY = ".ocr-form-reader";
+export function diffDocumentSummaries(before:readonly DocumentSummary[],after:readonly DocumentSummary[]):TreePatch[]{const previous=new Map(before.map((document)=>[document.id,document]));const current=new Map(after.map((document)=>[document.id,document]));const patches:TreePatch[]=[];for(const document of after){const old=previous.get(document.id);if(!old||JSON.stringify(old)!==JSON.stringify(document))patches.push({type:"upsert",document});}for(const document of before)if(!current.has(document.id))patches.push({type:"remove",documentId:document.id});return patches;}
+const MANAGEMENT_DIRECTORIES = ["cache", "exports", "logs", "backups", "legacy-managed-files"] as const;
 const supportedExtensions = new Set([".pdf", ".png", ".jpg", ".jpeg"]);
 const ignoredNames = new Set([APP_DIRECTORY, ".DS_Store", "Thumbs.db", "desktop.ini"]);
 const mimeFor = (name: string) => extname(name).toLowerCase() === ".pdf" ? "application/pdf" : extname(name).toLowerCase() === ".png" ? "image/png" : "image/jpeg";
@@ -33,6 +34,19 @@ CREATE TABLE IF NOT EXISTS batch_items(id TEXT PRIMARY KEY,batch_id TEXT NOT NUL
 PRAGMA user_version=2;`;
 
 type DbRow = Record<string, string | number | null>;
+export type MigrationItem = { source: string; destination: string; kind: "file" | "directory" | "managed-document" };
+export type MigrationReport = { required: boolean; root: string; items: MigrationItem[]; conflicts: string[]; warnings: string[]; completed: boolean };
+
+function copyDirectory(source: string, destination: string): void {
+  mkdirSync(destination, { recursive: true });
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    const from = join(source, entry.name); const to = join(destination, entry.name);
+    if (entry.isSymbolicLink()) continue;
+    if (entry.isDirectory()) copyDirectory(from, to);
+    else if (entry.isFile()) copyFileSync(from, to, 0);
+  }
+}
+
 export class WorkspaceService {
   private db: Database.Database | null = null;
   private directory: string | null = null;
@@ -40,6 +54,7 @@ export class WorkspaceService {
   private lockHandle: number | null = null;
   private managementDirectory: string | null = null;
   private watcher: FSWatcher | null = null;
+  private treePatchListeners = new Set<(patches:TreePatch[])=>void>();
   private scanTimer: NodeJS.Timeout | null = null;
 
   inspect(directory: string): { kind: "workspace" | "directory" | "missing"; directory: string } {
@@ -49,13 +64,70 @@ export class WorkspaceService {
     return { kind: existsSync(join(root, APP_DIRECTORY, "workspace.json")) || existsSync(join(root, "workspace.json")) ? "workspace" : "directory", directory: root };
   }
 
+  inspectMigration(directory: string): MigrationReport {
+    const root = resolve(directory); const management = join(root, APP_DIRECTORY); const items: MigrationItem[] = []; const conflicts: string[] = []; const warnings: string[] = [];
+    if (!existsSync(root) || !statSync(root).isDirectory()) return { required: false, root, items, conflicts, warnings: ["フォルダーが見つかりません。"], completed: false };
+    const add = (source: string, destination: string, kind: MigrationItem["kind"]) => { if (!existsSync(source)) return; items.push({ source, destination, kind }); if (existsSync(destination)) conflicts.push(destination); };
+    add(join(root, "workspace.json"), join(management, "workspace.json"), "file");
+    add(join(root, "project.sqlite3"), join(management, "project.sqlite3"), "file");
+    for (const name of ["cache", "exports", "logs"] as const) add(join(root, name), join(management, name), "directory");
+    const legacyDb = join(root, "project.sqlite3");
+    if (existsSync(legacyDb) && existsSync(join(root, "files"))) {
+      try {
+        const db = new Database(legacyDb, { readonly: true, fileMustExist: true });
+        const hasDocuments = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='documents'").get());
+        if (hasDocuments) {
+          const rows = db.prepare("SELECT relative_path relativePath FROM documents WHERE relative_path LIKE 'files/%'").all() as Array<{ relativePath: string }>;
+          for (const row of rows) {
+            const normalized = row.relativePath.replaceAll("\\", "/");
+            if (!/^files\/[0-9a-f-]{36}\.(pdf|png|jpe?g)$/i.test(normalized)) { warnings.push(`管理物と確認できないため移行しません: ${row.relativePath}`); continue; }
+            const source = join(root, ...normalized.split("/"));
+            if (existsSync(source)) add(source, join(management, "legacy-managed-files", basename(source)), "managed-document");
+          }
+        }
+        db.close();
+      } catch (error) { warnings.push(`旧DBを検査できません: ${error instanceof Error ? error.message : String(error)}`); }
+    }
+    return { required: items.length > 0, root, items, conflicts: [...new Set(conflicts)], warnings, completed: false };
+  }
+
+  executeMigration(directory: string): MigrationReport {
+    const report = this.inspectMigration(directory); if (!report.required) return { ...report, completed: true };
+    if (report.conflicts.length) throw new Error(`移行先に競合があります。既存ファイルを確認してください:\n${report.conflicts.join("\n")}`);
+    const root = report.root; const management = join(root, APP_DIRECTORY); const staging = join(management, ".migration-staging"); const backup = join(management, "backups", `legacy-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+    mkdirSync(staging, { recursive: true }); mkdirSync(backup, { recursive: true });
+    try {
+      for (const item of report.items) {
+        const staged = join(staging, relative(management, item.destination));
+        mkdirSync(dirname(staged), { recursive: true });
+        if (item.kind === "directory") copyDirectory(item.source, staged); else copyFileSync(item.source, staged);
+        const backupPath = join(backup, relative(root, item.source)); mkdirSync(dirname(backupPath), { recursive: true });
+        if (item.kind === "directory") copyDirectory(item.source, backupPath); else copyFileSync(item.source, backupPath);
+      }
+      for (const item of report.items) {
+        const staged = join(staging, relative(management, item.destination)); mkdirSync(dirname(item.destination), { recursive: true });
+        if (item.kind === "directory") copyDirectory(staged, item.destination); else copyFileSync(staged, item.destination);
+      }
+      const databasePath = join(management, "project.sqlite3");
+      if (existsSync(databasePath)) {
+        const db = new Database(databasePath); const hasDocuments = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='documents'").get());
+        if (hasDocuments) db.transaction(() => { for (const item of report.items.filter((candidate) => candidate.kind === "managed-document")) { const oldPath = relative(root, item.source).split(sep).join("/"); const newPath = relative(root, item.destination).split(sep).join("/"); db.prepare("UPDATE documents SET relative_path=?,path_key=?,source_mode='managed',updated_at=CURRENT_TIMESTAMP WHERE relative_path=?").run(newPath, process.platform === "win32" ? newPath.toLocaleLowerCase("en-US") : newPath, oldPath); } })();
+        db.pragma("integrity_check"); db.close();
+      }
+      const descriptor = JSON.parse(readFileSync(join(management, "workspace.json"), "utf8")) as { id?: string; name?: string }; if (!descriptor.id || !descriptor.name) throw new Error("移行後のworkspace.jsonが不正です。");
+      for (const item of report.items) rmSync(item.source, { recursive: item.kind === "directory", force: true });
+      const legacyFiles = join(root, "files"); if (existsSync(legacyFiles) && readdirSync(legacyFiles).length === 0) rmSync(legacyFiles, { recursive: true, force: true });
+      rmSync(staging, { recursive: true, force: true }); return { ...report, completed: true };
+    } catch (error) { rmSync(staging, { recursive: true, force: true }); throw new Error(`ワークスペース移行に失敗しました。旧データは削除していません。${error instanceof Error ? ` ${error.message}` : ""}`); }
+  }
+
   create(directory: string, name: string): WorkspaceSummary {
     const root = resolve(directory);
     if (!existsSync(root)) mkdirSync(root, { recursive: true });
     if (!statSync(root).isDirectory()) throw new Error("選択した場所はフォルダーではありません。");
     const management = join(root, APP_DIRECTORY);
     if (existsSync(join(management, "workspace.json")) || existsSync(join(root, "workspace.json"))) throw new Error("このフォルダーには既にワークスペースがあります。『既存ワークスペースを開く』を使用してください。");
-    mkdirSync(management, { recursive: true }); for (const child of ["exports", "cache", "logs"]) mkdirSync(join(management, child), { recursive: true });
+    mkdirSync(management, { recursive: true }); for (const child of MANAGEMENT_DIRECTORIES) mkdirSync(join(management, child), { recursive: true });
     const id = randomUUID();
     writeFileSync(join(management, "workspace.json"), JSON.stringify({ id, name, schemaVersion: 2, createdAt: new Date().toISOString() }, null, 2), { encoding: "utf8", flag: "wx" });
     this.open(root);
@@ -66,14 +138,14 @@ export class WorkspaceService {
   open(directory: string): WorkspaceSummary {
     this.close();
     const root = resolve(directory);
+    const migrationReport = this.inspectMigration(root); if (migrationReport.required) this.executeMigration(root);
     const management = join(root, APP_DIRECTORY); mkdirSync(management, { recursive: true });
-    const legacyDescriptor = join(root, "workspace.json"); const descriptor = existsSync(join(management, "workspace.json")) ? join(management, "workspace.json") : legacyDescriptor;
+    const descriptor = join(management, "workspace.json");
     if (!existsSync(descriptor)) throw new Error("workspace.jsonが見つかりません。");
     const parsed = JSON.parse(readFileSync(descriptor, "utf8")) as { id?: string; name?: string; schemaVersion?: number };
     if (!parsed.id || !parsed.name) throw new Error("workspace.jsonが不正です。");
-    for (const child of ["exports", "cache", "logs"]) mkdirSync(join(management, child), { recursive: true });
-    if (descriptor === legacyDescriptor && !existsSync(join(management, "workspace.json"))) copyFileSync(legacyDescriptor, join(management, "workspace.json"));
-    const legacyDb = join(root, "project.sqlite3"); const databasePath = join(management, "project.sqlite3"); if (!existsSync(databasePath) && existsSync(legacyDb)) { copyFileSync(legacyDb, `${databasePath}.v1-backup`); copyFileSync(legacyDb, databasePath); }
+    for (const child of MANAGEMENT_DIRECTORIES) mkdirSync(join(management, child), { recursive: true });
+    const databasePath = join(management, "project.sqlite3");
     const lockPath = join(management, "project.lock");
     try { this.lockHandle = openSync(lockPath, "wx"); writeFileSync(this.lockHandle, JSON.stringify({ pid: process.pid, openedAt: new Date().toISOString() })); }
     catch { throw new Error("このワークスペースは別のプロセスで開かれています。異常終了後なら.lockファイルを確認してください。"); }
@@ -103,10 +175,11 @@ export class WorkspaceService {
     visit(root); const referenced = db.prepare("SELECT id,path_key pathKey FROM documents WHERE source_mode='referenced'").all() as Array<{id:string;pathKey:string|null}>; for (const item of referenced) if (!item.pathKey || !found.has(item.pathKey)) db.prepare("UPDATE documents SET status='missing',missing_at=COALESCE(missing_at,CURRENT_TIMESTAMP),updated_at=CURRENT_TIMESTAMP WHERE id=?").run(item.id);
     return this.dashboard().documents;
   }
+  onTreePatches(listener:(patches:TreePatch[])=>void):()=>void{this.treePatchListeners.add(listener);return()=>this.treePatchListeners.delete(listener);}
 
   private startWatcher(): void {
     this.watcher?.close();
-    try { this.watcher = watch(this.root(), { recursive: true }, (_event, filename) => { const normalized = String(filename ?? "").split(sep).join("/"); if (!normalized || normalized === APP_DIRECTORY || normalized.startsWith(`${APP_DIRECTORY}/`) || normalized.split("/").some((part) => part.startsWith("."))) return; if (this.scanTimer) clearTimeout(this.scanTimer); this.scanTimer = setTimeout(() => { this.scanTimer = null; if (this.db) { try { this.scanProject(); } catch { /* a transient rename is reconciled by the next event/manual scan */ } } }, 400); }); }
+    try { this.watcher = watch(this.root(), { recursive: true }, (_event, filename) => { const normalized = String(filename ?? "").split(sep).join("/"); if (!normalized || normalized === APP_DIRECTORY || normalized.startsWith(`${APP_DIRECTORY}/`) || normalized.split("/").some((part) => part.startsWith("."))) return; if (this.scanTimer) clearTimeout(this.scanTimer); this.scanTimer = setTimeout(() => { this.scanTimer = null; if (this.db) { try { const before=this.dashboard().documents;const after=this.scanProject();const patches=diffDocumentSummaries(before,after);if(patches.length)for(const listener of this.treePatchListeners)listener(patches); } catch { /* a transient rename is reconciled by the next event/manual scan */ } } }, 400); }); }
     catch { this.watcher = null; }
   }
 
@@ -115,9 +188,23 @@ export class WorkspaceService {
     return rows.map((template) => ({ ...template, regions: (db.prepare("SELECT id,page,key,label,kind,bbox_json bboxJson,config_json configJson FROM template_regions WHERE template_id=? ORDER BY sort_order").all(template.id) as Array<{id:string;page:number;key:string;label:string;kind:"scalar"|"table";bboxJson:string;configJson:string}>).map((region) => ({ id: region.id, page: region.page, key: region.key, label: region.label, kind: region.kind, bbox: JSON.parse(region.bboxJson), config: JSON.parse(region.configJson) })) }));
   }
 
-  saveTemplate(input: { name: string; scopePath: string; sourceDocumentId: string; status: "draft"|"ready"; regions: Array<{page:number;key:string;label:string;kind:"scalar"|"table";bbox:{x:number;y:number;w:number;h:number};config:Record<string,unknown>}> }): TemplateView {
-    const db = this.database(); const revision = Number((db.prepare("SELECT MAX(revision) value FROM templates WHERE scope_path=?").get(input.scopePath) as {value:number|null}).value ?? 0) + 1; const id = randomUUID();
-    db.transaction(() => { if (input.status === "ready") db.prepare("UPDATE templates SET status='superseded',updated_at=CURRENT_TIMESTAMP WHERE scope_path=? AND status='ready'").run(input.scopePath); db.prepare("INSERT INTO templates(id,name,scope_path,revision,status,source_document_id) VALUES(?,?,?,?,?,?)").run(id,input.name,input.scopePath,revision,input.status,input.sourceDocumentId); db.prepare("INSERT INTO template_revisions(id,revision,name,definition_json,is_current) VALUES(?,?,?,?,?)").run(id,revision,input.name,JSON.stringify(input),input.status === "ready" ? 1 : 0); input.regions.forEach((region,index) => db.prepare("INSERT INTO template_regions(id,template_id,page,key,label,kind,bbox_json,config_json,sort_order) VALUES(?,?,?,?,?,?,?,?,?)").run(randomUUID(),id,region.page,region.key,region.label,region.kind,JSON.stringify(region.bbox),JSON.stringify(region.config),index)); })();
+  saveTemplate(input: { id?: string; name: string; scopePath: string; sourceDocumentId: string; status: "draft"|"ready"; regions: Array<{page:number;key:string;label:string;kind:"scalar"|"table";bbox:{x:number;y:number;w:number;h:number};config:Record<string,unknown>}> }): TemplateView {
+    const db = this.database(); const existing=input.id&&input.status==="draft"?db.prepare("SELECT id,revision FROM templates WHERE id=? AND status='draft' AND source_document_id=?").get(input.id,input.sourceDocumentId) as {id:string;revision:number}|undefined:undefined; const revision=existing?.revision??Number((db.prepare("SELECT MAX(revision) value FROM templates WHERE scope_path=?").get(input.scopePath) as {value:number|null}).value ?? 0)+1; const id=existing?.id??randomUUID();
+    db.transaction(() => {
+      if(existing){
+        db.prepare("UPDATE templates SET name=?,scope_path=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(input.name,input.scopePath,id);
+        db.prepare("DELETE FROM template_regions WHERE template_id=?").run(id);
+        db.prepare("UPDATE template_revisions SET name=?,definition_json=? WHERE id=? AND revision=?").run(input.name,JSON.stringify({...input,id}),id,revision);
+      }else{
+        if(input.status==="ready"){
+          db.prepare("UPDATE templates SET status='superseded',updated_at=CURRENT_TIMESTAMP WHERE scope_path=? AND status='ready'").run(input.scopePath);
+          db.prepare("UPDATE templates SET status='superseded',updated_at=CURRENT_TIMESTAMP WHERE source_document_id=? AND status='draft'").run(input.sourceDocumentId);
+        }
+        db.prepare("INSERT INTO templates(id,name,scope_path,revision,status,source_document_id) VALUES(?,?,?,?,?,?)").run(id,input.name,input.scopePath,revision,input.status,input.sourceDocumentId);
+        db.prepare("INSERT INTO template_revisions(id,revision,name,definition_json,is_current) VALUES(?,?,?,?,?)").run(id,revision,input.name,JSON.stringify({...input,id}),input.status === "ready" ? 1 : 0);
+      }
+      input.regions.forEach((region,index) => db.prepare("INSERT INTO template_regions(id,template_id,page,key,label,kind,bbox_json,config_json,sort_order) VALUES(?,?,?,?,?,?,?,?,?)").run(randomUUID(),id,region.page,region.key,region.label,region.kind,JSON.stringify(region.bbox),JSON.stringify(region.config),index));
+    })();
     return this.templates().find((template) => template.id === id)!;
   }
 
@@ -125,21 +212,6 @@ export class WorkspaceService {
     const meta = this.db?.prepare("SELECT id,name FROM workspace_meta LIMIT 1").get() as DbRow | undefined;
     const counts = this.db?.prepare("SELECT COUNT(DISTINCT d.id) fileCount, SUM(CASE WHEN s.status='review' THEN 1 ELSE 0 END) reviewCount, SUM(CASE WHEN s.status IN ('confirmed','corrected') THEN 1 ELSE 0 END) confirmedCount FROM documents d LEFT JOIN scalar_results s ON s.document_id=d.id").get() as DbRow | undefined;
     return { id: String(meta?.id ?? fallback?.id ?? ""), name: String(meta?.name ?? fallback?.name ?? ""), directory: this.root(), fileCount: Number(counts?.fileCount ?? 0), reviewCount: Number(counts?.reviewCount ?? 0), confirmedCount: Number(counts?.confirmedCount ?? 0) };
-  }
-
-  importFiles(paths: string[]): DocumentSummary[] {
-    const db = this.database(); const root = this.root(); mkdirSync(join(root, "files"), { recursive: true });
-    const insert = db.transaction((sourcePaths: string[]) => sourcePaths.map((source) => {
-      const absolute = resolve(source); if (!existsSync(absolute)) throw new Error(`${source} が見つかりません。`);
-      const stat = statSync(absolute); if (!stat.isFile()) throw new Error(`${source} はファイルではありません。`);
-      const ext = extname(absolute).toLowerCase(); if (![".pdf", ".png", ".jpg", ".jpeg"].includes(ext)) throw new Error(`${ext} は未対応です。`);
-      const bytes = readFileSync(absolute); const hash = createHash("sha256").update(bytes).digest("hex"); const id = randomUUID();
-      const relativePath = `files/${id}${ext}`; copyFileSync(absolute, join(root, relativePath));
-      const mime = ext === ".pdf" ? "application/pdf" : ext === ".png" ? "image/png" : "image/jpeg";
-      db.prepare("INSERT INTO documents(id,original_name,relative_path,sha256,size,mime_type,page_count,status) VALUES(?,?,?,?,?,?,?,?)").run(id, basename(absolute), relativePath, hash, stat.size, mime, 1, "imported");
-      return db.prepare("SELECT id,original_name originalName,relative_path relativePath,mime_type mimeType,size,page_count pageCount,status,imported_at importedAt FROM documents WHERE id=?").get(id) as DocumentSummary;
-    }));
-    return insert(paths);
   }
 
   dashboard(): { workspace: WorkspaceSummary; documents: DocumentSummary[]; review: ReviewItem[]; tables: TableView[] } {

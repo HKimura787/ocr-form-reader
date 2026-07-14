@@ -1,6 +1,6 @@
 import { app, dialog, ipcMain } from "electron";
 import { join } from "node:path";
-import { aggregateDefinitionSchema, cloudExtractSchema, correctionSchema, exportPreviewSchema, exportRequestSchema, importFilesSchema, processDocumentSchema, processTableSchema, providerSchema, secretSchema, templateSaveSchema, workspaceCreateSchema, workspaceOpenSchema } from "./contracts";
+import { aggregateDefinitionSchema, cloudExtractSchema, correctionSchema, exportPreviewSchema, exportRequestSchema, processDocumentSchema, processTableSchema, providerSchema, secretSchema, templateSaveSchema, workspaceCreateSchema, workspaceOpenSchema } from "./contracts";
 import { rowsForMode, writeCsvAtomic } from "./csv";
 import { AiService, SecretStore } from "./ai";
 import { WorkspaceService } from "./workspace";
@@ -20,6 +20,8 @@ export function registerIpc(): void {
   ipcMain.handle("workspace:choose", async (_event, mode: unknown) => { if (mode !== "create" && mode !== "open") throw new Error("invalid mode"); return chooseOpenPath({ title: mode === "create" ? "保存先フォルダーを選択" : "ワークスペースを選択", properties: ["openDirectory", ...(mode === "create" ? ["createDirectory" as const] : [])] }); });
   ipcMain.handle("workspace:create", (_event, raw: unknown) => { const input = workspaceCreateSchema.parse(raw); return workspace.create(input.directory, input.name); });
   ipcMain.handle("workspace:inspect", (_event, raw: unknown) => workspace.inspect(workspaceOpenSchema.parse({ directory: raw }).directory));
+  ipcMain.handle("workspace:migration:inspect", (_event, raw: unknown) => workspace.inspectMigration(workspaceOpenSchema.parse({ directory: raw }).directory));
+  ipcMain.handle("workspace:migration:execute", (_event, raw: unknown) => workspace.executeMigration(workspaceOpenSchema.parse({ directory: raw }).directory));
   ipcMain.handle("workspace:open", (_event, raw: unknown) => workspace.open(workspaceOpenSchema.parse(raw).directory));
   ipcMain.handle("files:choose", async () => { const selected = await chooseOpenPath({ properties: ["openFile", "multiSelections"], filters: [{ name: "帳票", extensions: ["pdf", "png", "jpg", "jpeg"] }] }); return selected ? [selected] : []; });
   ipcMain.handle("project:scan", () => workspace.scanProject());
@@ -44,6 +46,7 @@ export function registerIpc(): void {
     };
     if(documents[0]) await processOne(documents[0]); void(async()=>{for(const document of documents.slice(1))await processOne(document);db.prepare("UPDATE batches SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=?").run(batchId);})(); return {batchId,processed:documents[0]?1:0};
   });
+  /* Legacy copied-file import intentionally has no registered IPC endpoint.
   ipcMain.handle("files:import", (_event, raw: unknown) => {
     const imported = workspace.importFiles(importFilesSchema.parse(raw).paths);
     if (process.env.OCR_E2E_SEED_RESULTS === "1") {
@@ -59,6 +62,7 @@ export function registerIpc(): void {
     }
     return imported;
   });
+  */
   ipcMain.handle("document:process", async (_event, raw: unknown) => { const input = processDocumentSchema.parse(raw); const db = workspace.database(); const document = db.prepare("SELECT relative_path relativePath FROM documents WHERE id=?").get(input.documentId) as { relativePath: string } | undefined; if (!document) throw new Error("帳票が見つかりません。"); const path = joinPath(workspace.root(), document.relativePath); const info = await worker.request<{ pageCount: number }>({ op: "inspect", path }); const runId = randomUUID(); db.transaction(() => { db.prepare("UPDATE ocr_runs SET is_current=0 WHERE document_id=?").run(input.documentId); db.prepare("INSERT INTO ocr_runs(id,document_id,status,is_current) VALUES(?,?,?,1)").run(runId, input.documentId, "processing"); db.prepare("UPDATE documents SET page_count=?,status='processing',updated_at=CURRENT_TIMESTAMP WHERE id=?").run(info.pageCount, input.documentId); })(); try { let fields = 0; for (let page = 0; page < info.pageCount; page += 1) { const result = await worker.request<{ text: string; confidence: number; engine: string }>({ op: "ocr", path, page, bbox: { x: 0, y: 0, w: 1, h: 1 }, engine: "auto", lang: input.lang }); db.prepare("INSERT INTO scalar_results(id,run_id,document_id,key,label,raw_value,confidence,status) VALUES(?,?,?,?,?,?,?,?)").run(randomUUID(), runId, input.documentId, `page_${page + 1}_text`, `${page + 1}ページ本文`, result.text, result.confidence, result.confidence >= 0.92 ? "confirmed" : "review"); fields += 1; } db.prepare("UPDATE ocr_runs SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=?").run(runId); db.prepare("UPDATE documents SET status='review',updated_at=CURRENT_TIMESTAMP WHERE id=?").run(input.documentId); return { runId, fields, tables: 0 }; } catch (error) { db.prepare("UPDATE ocr_runs SET status='failed',error=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(error instanceof Error ? error.message.slice(0, 500) : "OCR failed", runId); db.prepare("UPDATE documents SET status='error',updated_at=CURRENT_TIMESTAMP WHERE id=?").run(input.documentId); throw error; } });
   ipcMain.handle("table:process", async (_event, raw: unknown) => {
     const input = processTableSchema.parse(raw); const db = workspace.database();

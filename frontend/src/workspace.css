@@ -14,3 +14,30 @@
 .templateFields section { border: 1px solid #dbe3e6; border-left: 4px solid #258588; border-radius: 7px; padding: 10px; margin-bottom: 9px; }
 .templateFields section > div { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
 .templateFields input, .templateFields select { min-width: 0; border: 1px solid #ccd6db; border-radius: 5px; padding: 7px; }
+.projectExplorer{display:flex;flex-direction:column;min-width:260px;min-height:0;background:#142630;color:#eaf7f8}.explorerReviewNav{display:flex;gap:6px;align-items:center;padding:10px}.explorerReviewNav b{margin-right:auto}.explorerReviewNav button{border:1px solid #55747d;background:#203b45;color:#fff;border-radius:5px;padding:5px 7px}.explorerReviewNav button:disabled{opacity:.4}.explorerProgress{height:3px;background:#29434c}.explorerProgress i{display:block;height:100%;background:#43c2c4}.explorerControls{display:grid;grid-template-columns:1fr 90px 82px;gap:5px;padding:8px}.explorerControls input,.explorerControls select{min-width:0;border:1px solid #49636c;border-radius:5px;background:#fff;padding:7px;font-size:11px}.explorerViewport{flex:1;min-height:0;overflow:auto}.explorerRow{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:6px;align-items:center;width:100%;height:44px;border:0;border-bottom:1px solid #29404a;background:transparent;color:inherit;text-align:left}.explorerRow:hover{background:#203944}.explorerRow.selected{background:#294956;box-shadow:inset 3px 0 #45c4c6}.explorerRow strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.explorerRow small{padding-right:8px;color:#9fc1c7;font-size:9px;white-space:nowrap}.fileStatus{width:9px;height:9px;border-radius:50%;background:#92aeb5}.status-error,.status-missing{background:#ef6767}.status-stale{background:#f5be50}.status-confirmed,.status-corrected{background:#59c477}.status-queued,.status-review{background:#91abb2}
+.preview-viewport { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+.page-surface { position: relative; transform-origin: 0 0; user-select: none; }
+.page-surface > img, .page-surface > canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.annotation-overlay { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; overflow: visible; }
+.annotation-overlay.tool-scalar, .annotation-overlay.tool-table { cursor: crosshair; }
+.annotation-overlay.tool-pan { pointer-events: none; }
+.annotation-region > rect { fill: color-mix(in srgb, var(--accent, #20aeb3) 12%, transparent); stroke: var(--accent, #20aeb3); stroke-width: 2px; }
+.annotation-region.selected > rect { fill: color-mix(in srgb, var(--accent, #20aeb3) 22%, transparent); stroke-width: 3px; }
+.annotation-region text { fill: #fff; stroke: #10242e; stroke-width: .003px; paint-order: stroke; font-size: .018px; pointer-events: none; }
+.resize-handle { fill: #fff; stroke: var(--accent, #20aeb3); stroke-width: .002px; vector-effect: non-scaling-stroke; }
+.resize-handle.n, .resize-handle.s { cursor: ns-resize; }
+.resize-handle.e, .resize-handle.w { cursor: ew-resize; }
+.resize-handle.nw, .resize-handle.se { cursor: nwse-resize; }
+.resize-handle.ne, .resize-handle.sw { cursor: nesw-resize; }
+.annotation-draft { fill: rgba(32,174,179,.12); stroke: #20aeb3; stroke-width: 2px; stroke-dasharray: 6 4; }
+.table-guide { stroke: #ffb020; stroke-width: 3px; vector-effect: non-scaling-stroke; cursor: col-resize; }
+.preview-shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100%; min-height: 0; }
+.annotation-toolbar { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; padding: .45rem; border-bottom: 1px solid var(--border, #d6dde2); }
+.annotation-toolbar button.active { background: var(--accent, #167c80); color: #fff; }
+.annotation-guide { padding: .4rem .65rem; color: #075d61; background: #e2f5f4; border-bottom: 1px solid #b9dfdd; }
+.preview-viewport.is-panning { cursor: grabbing; }
+.workgrid { grid-template-columns: minmax(420px, 1.35fr) minmax(360px, 1fr) !important; }
+@media (max-width: 1150px) {
+  .workgrid { grid-template-columns: minmax(0, 1fr) !important; }
+  .review { min-height: 420px; }
+}

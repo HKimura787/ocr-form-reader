@@ -33,9 +33,9 @@ describe("WorkspaceService", () => {
     expect(() => service.create(directory, "Blocked")).toThrow(); expect(existsSync(join(directory, "workspace.json"))).toBe(false);
   });
 
-  it("imports a copied file after creation", () => {
-    const directory = temporaryDirectory(); const source = join(temporaryDirectory(), "form.png"); writeFileSync(source, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
-    const service = new WorkspaceService(); service.create(directory, "Import"); const docs = service.importFiles([source]);
-    expect(docs).toHaveLength(1); expect(existsSync(join(directory, docs[0].relativePath))).toBe(true); service.close();
-  });
+it("references files in place without creating a managed files directory", () => {
+ const directory = temporaryDirectory(); const source = join(directory, "form.png"); writeFileSync(source, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+ const service = new WorkspaceService(); service.create(directory, "Referenced"); const docs = service.scanProject();
+ expect(docs).toHaveLength(1); expect(docs[0].relativePath).toBe("form.png"); expect(existsSync(source)).toBe(true); expect(existsSync(join(directory, ".ocr-form-reader", "files"))).toBe(false); service.close();
+});
 });

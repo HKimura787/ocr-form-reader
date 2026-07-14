@@ -8,7 +8,6 @@ export type AiProvider = z.infer<typeof providerSchema>;
 
 export const workspaceCreateSchema = z.object({ name: z.string().trim().min(1).max(120), directory: z.string().min(1) });
 export const workspaceOpenSchema = z.object({ directory: z.string().min(1) });
-export const importFilesSchema = z.object({ paths: z.array(z.string().min(1)).min(1).max(500) });
 export const processDocumentSchema = z.object({ documentId: z.string().uuid(), lang: z.string().regex(/^[A-Za-z0-9_+.-]+$/).default("jpn+eng") });
 export const templateRegionSchema = z.object({ id: z.string().uuid().optional(), page: z.number().int().min(0).default(0), key: z.string().regex(/^[A-Za-z0-9_.-]+$/), label: z.string().trim().min(1).max(100), kind: z.enum(["scalar", "table"]), bbox: bboxSchema, config: z.object({ lang: z.string().default("jpn+eng"), engine: z.enum(["local", "cloud", "local_then_cloud"]).default("local"), required: z.boolean().default(false), unit: z.string().max(30).optional(), normalization: z.string().max(100).optional(), table: z.object({ header: z.enum(["none","single"]).default("single"), bodyTop: z.number().min(0).max(.9).default(.2), columns: z.array(z.object({ key: z.string().regex(/^[A-Za-z0-9_.-]+$/), label: z.string().min(1).max(100), x: z.number().min(0).max(1), w: z.number().positive().max(1) })).min(1).max(30) }).optional() }).default({ lang: "jpn+eng", engine: "local", required: false }) });
 export const templateSaveSchema = z.object({ id: z.string().uuid().optional(), name: z.string().trim().min(1).max(120), scopePath: z.string().default(""), sourceDocumentId: z.string().uuid(), status: z.enum(["draft", "ready"]).default("draft"), regions: z.array(templateRegionSchema).min(1).max(100) });
@@ -38,7 +37,14 @@ export const exportPreviewSchema = z.object({ mode: exportModeSchema, definition
 export const cloudExtractSchema = z.object({ documentId: z.string().uuid(), page: z.number().int().min(0), key: z.string().regex(/^[A-Za-z0-9_.-]+$/), label: z.string().min(1).max(100), crop: bboxSchema, prompt: z.string().min(1).max(4000), consent: z.literal(true), primary: z.object({ provider: providerSchema, model: z.string().min(1).max(120) }), fallback: z.object({ enabled: z.boolean(), provider: providerSchema.optional(), model: z.string().max(120).optional() }), timeoutMs: z.number().int().min(1000).max(180000).default(60000) });
 
 export type WorkspaceSummary = { id: string; name: string; directory: string; fileCount: number; reviewCount: number; confirmedCount: number };
+export type MigrationItem = { source: string; destination: string; kind: "file" | "directory" | "managed-document" };
+export type MigrationReport = { required: boolean; root: string; items: MigrationItem[]; conflicts: string[]; warnings: string[]; completed: boolean };
 export type DocumentSummary = { id: string; originalName: string; relativePath: string; mimeType: string; size: number; pageCount: number; status: string; importedAt: string };
+export type ProjectTreeCounts = { total: number; pending: number; errors: number; stale: number; completed: number };
+export type ProjectTreeNode = { kind: "folder" | "file"; id: string; name: string; relativePath: string; depth: number; status?: string; counts?: ProjectTreeCounts; children?: ProjectTreeNode[]; document?: DocumentSummary };
+export type TreeQuery = { search: string; statuses: string[]; sort: "natural" | "status"; expanded: string[] };
+export type TreePatch = { type: "upsert"; document: DocumentSummary } | { type: "remove"; documentId: string };
+export type ReviewSequence = { documentIds: string[]; currentIndex: number };
 export type TemplateRegion = z.infer<typeof templateRegionSchema> & { id: string };
 export type TemplateView = { id: string; name: string; scopePath: string; revision: number; status: "draft" | "ready"; sourceDocumentId: string; regions: TemplateRegion[] };
 export type ReviewItem = { id: string; documentId: string; documentName: string; key: string; label: string; rawValue: string; correctedValue: string | null; normalizedValue: string | null; unit: string | null; confidence: number; status: string; provenance: { attempts?: Array<{ provider: AiProvider; model: string; latencyMs: number; usage?: Record<string, number>; error?: string }>; crop?: z.infer<typeof bboxSchema> } | null };
@@ -50,9 +56,10 @@ export type OcrAppApi = {
   openWorkspace(input: z.input<typeof workspaceOpenSchema>): Promise<WorkspaceSummary>;
   inspectWorkspace(directory: string): Promise<{ kind: "workspace" | "directory" | "missing"; directory: string }>;
   chooseWorkspace(mode: "create" | "open"): Promise<string | null>;
-  chooseFiles(): Promise<string[]>;
-  importFiles(input: z.input<typeof importFilesSchema>): Promise<DocumentSummary[]>;
+  inspectMigration(directory: string): Promise<MigrationReport>;
+  executeMigration(directory: string): Promise<MigrationReport>;
   scanProject(): Promise<DocumentSummary[]>;
+  onTreePatches(listener: (patches: TreePatch[]) => void): () => void;
   previewUrl(documentId: string): Promise<string>;
   getTemplates(): Promise<TemplateView[]>;
   saveTemplate(input: z.input<typeof templateSaveSchema>): Promise<TemplateView>;
