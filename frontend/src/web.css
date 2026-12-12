@@ -1,0 +1,62 @@
+.app.web-app .web-empty {
+  grid-row: 3 / -1;
+  line-height: 1.8;
+  overflow: auto;
+  justify-content: safe center;
+}
+.web-app .web-empty h2 {
+  color: var(--ink);
+  font-size: 20px;
+}
+.web-app .web-empty > svg {
+  color: var(--brand);
+}
+.web-app .add-files {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.app.web-app .web-error {
+  position: fixed;
+  z-index: 20;
+  top: 65px;
+  right: 12px;
+  max-width: min(480px, calc(100vw - 24px));
+  max-height: 35dvh;
+  overflow: auto;
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.web-app .web-error button {
+  flex-shrink: 0;
+}
+@media (max-width: 500px) {
+  .web-app .top-actions {
+    gap: 4px;
+  }
+  .web-app .top-actions > button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  .web-app .logo {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .web-app .add-files svg {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .web-app .logo-mark {
+    display: none;
+  }
+  .web-app .top {
+    padding: 0 6px;
+  }
+}

@@ -6,8 +6,8 @@
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "dev:electron": "vite --host 127.0.0.1",
+    "dev": "pnpm web",
+    "dev:electron": "pnpm prepare:desktop && electron .",
     "build": "tsc --noEmit && vite build && pnpm build:electron",
     "build:electron": "esbuild electron/main.ts --bundle --platform=node --format=esm --packages=external --external:electron --outfile=dist-electron/main.js && esbuild electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/preload.cjs",
     "rebuild:electron": "electron-rebuild -f -w better-sqlite3 -v 43.1.0",
@@ -17,9 +17,14 @@
     "typecheck": "tsc --noEmit",
     "package": "pnpm build:worker && pnpm build && electron-builder",
     "preview": "vite preview --host 127.0.0.1",
-    "test:e2e": "playwright test",
-    "test:e2e:electron": "node scripts/capture-electron-demo.mjs",
-    "test:e2e:workspace": "node scripts/workspace-regression.mjs"
+    "test:e2e": "pnpm prepare:desktop && playwright test",
+    "test:e2e:electron": "pnpm prepare:desktop && node scripts/capture-electron-demo.mjs",
+    "test:e2e:workspace": "pnpm prepare:desktop && node scripts/workspace-regression.mjs",
+    "prepare:desktop": "uv sync --project ../backend --frozen && pnpm build && node scripts/prepare-electron.mjs",
+    "web": "pnpm build:web && pnpm start:web",
+    "build:web": "uv sync --project ../backend --frozen && tsc --noEmit && vite build && esbuild electron/web-server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-web/server.mjs",
+    "start:web": "node dist-web/server.mjs",
+    "test:web": "pnpm build:web && node scripts/test-web.mjs"
   },
   "build": {
     "appId": "jp.ocrformreader.desktop",
@@ -29,7 +34,8 @@
     },
     "files": [
       "dist/**",
-      "dist-electron/**",
+      "dist-electron/main.js",
+      "dist-electron/preload.cjs",
       "package.json"
     ],
     "extraResources": [

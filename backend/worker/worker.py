@@ -5,15 +5,15 @@ import json
 import os
 import struct
 import sys
-import tempfile
-import traceback
 import subprocess
+import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import fitz
 import pytesseract
-from PIL import Image
+from PIL import Image, ImageDraw
 
 PROTOCOL_VERSION = 1
 SUPPORTED = {".pdf", ".png", ".jpg", ".jpeg"}
@@ -31,8 +31,11 @@ def _safe_path(raw: str) -> Path:
 def inspect(path: Path) -> dict[str, Any]:
     if path.suffix.lower() == ".pdf":
         with fitz.open(path) as pdf:
+            if pdf.needs_pass:
+                raise ValueError("パスワード付きPDFは読み取れません。ロックを解除して追加してください。")
             return {"pageCount": pdf.page_count, "kind": "pdf"}
     with Image.open(path) as image:
+        image.load()
         return {"pageCount": 1, "kind": "image", "width": image.width, "height": image.height}
 
 
@@ -60,7 +63,10 @@ def native_text(path: Path, page_number: int, bbox: dict[str, float]) -> dict[st
         rect = page.rect
         clip = fitz.Rect(rect.x0 + bbox["x"] * rect.width, rect.y0 + bbox["y"] * rect.height, rect.x0 + (bbox["x"] + bbox["w"]) * rect.width, rect.y0 + (bbox["y"] + bbox["h"]) * rect.height)
         text = " ".join(page.get_text("text", clip=clip).split())
-        return {"text": text, "confidence": 0.99 if text else 0.0, "engine": "native"}
+        result = {"text": text, "confidence": 0.99 if text else 0.0, "engine": "native"}
+        if text and any(clip.intersects(info["bbox"]) for info in page.get_image_info()):
+            result["requiresReview"] = True
+        return result
 
 
 def tesseract_text(path: Path, page_number: int, bbox: dict[str, float], lang: str) -> dict[str, Any]:
@@ -100,30 +106,96 @@ def save_crop(path: Path, page_number: int, bbox: dict[str, float], destination:
     return {"path": str(target), "width": image.width, "height": image.height}
 
 
-def table_text(path: Path, page_number: int, columns: list[dict[str, Any]], lang: str) -> dict[str, Any]:
-    values: dict[str, list[str]] = {}
-    confidences: dict[str, list[float]] = {}
-    for column in columns:
-        image = _crop(path, page_number, column["bbox"])
-        data = pytesseract.image_to_data(image, lang=lang, output_type=pytesseract.Output.DICT, config="--psm 6")
-        lines: dict[tuple[int, int, int], list[str]] = {}
-        scores: dict[tuple[int, int, int], list[float]] = {}
-        for index, word in enumerate(data["text"]):
-            word = str(word).strip()
-            if not word:
-                continue
-            line = (int(data["block_num"][index]), int(data["par_num"][index]), int(data["line_num"][index]))
-            lines.setdefault(line, []).append(word)
+@dataclass
+class _ColumnLine:
+    key: str
+    top: float
+    bottom: float
+    text: str
+    confidence: float
+
+
+def _without_rules(image: Image.Image) -> Image.Image:
+    gray = image.convert("L")
+    ink = gray.point(lambda value: 255 if value < 185 else 0)
+    # BOX averages describe the fraction of ink across each full row/column.
+    # Only remove near-continuous dark rules on this temporary crop.
+    draw = ImageDraw.Draw(gray)
+    for y, coverage in enumerate(ink.resize((1, image.height), Image.Resampling.BOX).tobytes()):
+        if coverage > 200:
+            draw.line((0, y, image.width, y), fill=255)
+    for x, coverage in enumerate(ink.resize((image.width, 1), Image.Resampling.BOX).tobytes()):
+        if coverage > 200:
+            draw.line((x, 0, x, image.height), fill=255)
+    return gray
+
+
+def _read_lines(image: Image.Image, column: dict[str, Any], lang: str) -> list[_ColumnLine]:
+    bbox = column["bbox"]
+    data = pytesseract.image_to_data(image, lang=lang, output_type=pytesseract.Output.DICT, config="--psm 6")
+    groups: dict[tuple[int, int, int], list[int]] = {}
+    for index, word in enumerate(data["text"]):
+        if str(word).strip():
+            line = (data["block_num"][index], data["par_num"][index], data["line_num"][index])
+            groups.setdefault(line, []).append(index)
+
+    lines = []
+    for indices in groups.values():
+        scores = []
+        for index in indices:
             try:
-                confidence = float(data["conf"][index]) / 100
+                scores.append(max(0.0, float(data["conf"][index]) / 100))
             except (TypeError, ValueError):
-                confidence = 0.0
-            scores.setdefault(line, []).append(max(0.0, confidence))
-        ordered = sorted(lines)
-        values[column["key"]] = [" ".join(lines[line]) for line in ordered]
-        confidences[column["key"]] = [sum(scores[line]) / len(scores[line]) for line in ordered]
-    row_count = max((len(items) for items in values.values()), default=0)
-    return {"columns": [column["key"] for column in columns], "rows": [{key: {"text": items[index] if index < len(items) else "", "confidence": confidences[key][index] if index < len(confidences[key]) else 0.0} for key, items in values.items()} for index in range(row_count)], "engine": "tesseract"}
+                scores.append(0.0)
+        # Tesseract reports crop-local pixels. Compare columns in page coordinates.
+        top = min(data["top"][i] for i in indices)
+        bottom = max(data["top"][i] + data["height"][i] for i in indices)
+        lines.append(_ColumnLine(
+            column["key"],
+            bbox["y"] + bbox["h"] * top / image.height,
+            bbox["y"] + bbox["h"] * bottom / image.height,
+            " ".join(str(data["text"][i]).strip() for i in indices),
+            sum(scores) / len(scores),
+        ))
+    return lines
+
+
+def _column_lines(path: Path, page_number: int, column: dict[str, Any], lang: str) -> list[_ColumnLine]:
+    image = _without_rules(_crop(path, page_number, column["bbox"]))
+    lines = _read_lines(image, column, lang)
+    # A second scale can help with small print. Keep the original row geometry
+    # and conservative score when the two readings disagree.
+    uncertain = [line for line in lines if line.confidence < .5]
+    if uncertain and image.width * image.height <= 2_000_000:
+        enlarged = image.resize((2 * image.width, 2 * image.height), Image.Resampling.BICUBIC)
+        alternatives = _read_lines(enlarged, column, lang)
+        for line in uncertain:
+            matches = [other for other in alternatives
+                       if line.top <= (other.top + other.bottom) / 2 <= line.bottom
+                       and other.top <= (line.top + line.bottom) / 2 <= other.bottom]
+            if len(matches) == 1 and matches[0].confidence > line.confidence:
+                line.text = matches[0].text
+    return lines
+
+
+def table_text(path: Path, page_number: int, columns: list[dict[str, Any]], lang: str) -> dict[str, Any]:
+    keys = [column["key"] for column in columns]
+    lines = [line for column in columns for line in _column_lines(path, page_number, column, lang)]
+    rows: list[dict[str, Any]] = []
+    anchor = None
+    for line in sorted(lines, key=lambda item: (item.top + item.bottom) / 2):
+        # Group only overlapping lines. A second line in one column must not
+        # replace a previous value or advance subsequent columns by one row.
+        if (anchor is None or line.key in rows[-1]
+                or min(line.bottom, anchor.bottom) - max(line.top, anchor.top)
+                < min(line.bottom - line.top, anchor.bottom - anchor.top) / 2):
+            rows.append({})
+            anchor = line
+        rows[-1][line.key] = {"text": line.text, "confidence": line.confidence}
+    for row in rows:
+        for key in keys:
+            row.setdefault(key, {"text": "", "confidence": 0.0})
+    return {"columns": keys, "rows": rows, "engine": "tesseract"}
 
 
 def handle(request: dict[str, Any]) -> dict[str, Any]:
@@ -149,10 +221,16 @@ def handle(request: dict[str, Any]) -> dict[str, Any]:
     if op == "crop":
         return save_crop(path, int(request.get("page", 0)), bbox, request["destination"])
     if op == "ocr":
-        local = native_text(path, int(request.get("page", 0)), bbox)
-        if request.get("engine", "auto") == "auto" and local["text"]:
-            return local
-        return tesseract_text(path, int(request.get("page", 0)), bbox, request.get("lang") or os.getenv("TESSERACT_LANG", "jpn+eng"))
+        page = int(request.get("page", 0))
+        lang = request.get("lang") or os.getenv("TESSERACT_LANG", "jpn+eng")
+        if request.get("engine", "auto") == "auto":
+            local = native_text(path, page, bbox)
+            if local.get("requiresReview"):
+                # A high word score cannot establish that the image was fully read.
+                return {**tesseract_text(path, page, bbox, lang), "requiresReview": True}
+            if local["text"]:
+                return local
+        return tesseract_text(path, page, bbox, lang)
     if op == "table":
         columns = request.get("columns") or []
         if not columns:
@@ -183,6 +261,10 @@ def write_message(payload: dict[str, Any]) -> None:
 
 
 def main() -> None:
+    # Without TMPDIR, macOS uses /tmp. Leptonica may refuse to read files
+    # via that symlink, so let pytesseract create them at its real path.
+    if sys.platform == "darwin":
+        tempfile.tempdir = str(Path(tempfile.gettempdir()).resolve())
     while True:
         try:
             request = read_message()

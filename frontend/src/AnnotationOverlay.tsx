@@ -49,7 +49,7 @@ export function AnnotationOverlay(props: {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.isComposing || event.keyCode === 229) return
+      if (props.disabled || event.isComposing || event.keyCode === 229) return
       const target = event.target as HTMLElement | null
       if (target?.matches('input, textarea, select, [contenteditable="true"]')) return
       if (event.key === 'Escape') { setInteraction(null); setDraft(undefined) }
@@ -96,7 +96,7 @@ export function AnnotationOverlay(props: {
     setInteraction(null); setDraft(undefined)
   }
 
-  return <svg ref={svgRef} className={`annotation-overlay tool-${props.tool}`} viewBox="0 0 1 1" preserveAspectRatio="none"
+  return <svg ref={svgRef} className={`annotation-overlay tool-${props.tool}`} style={{pointerEvents:props.disabled?"none":undefined}} viewBox="0 0 1 1" preserveAspectRatio="none"
     onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} aria-label="アノテーション領域">
     {visible.map((region) => {
       const selected = props.selectedId === region.id
