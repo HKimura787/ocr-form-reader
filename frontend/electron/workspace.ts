@@ -1,4 +1,5 @@
 import Database from "better-sqlite3";
+import { recoverInterruptedOcr } from "./ocr-session";
 import { randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, openSync, closeSync, readFileSync, readdirSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
@@ -158,8 +159,9 @@ export class WorkspaceService {
     const scalarColumns = this.db.prepare("PRAGMA table_info(scalar_results)").all() as Array<{ name: string }>;
     if (!scalarColumns.some((column) => column.name === "provenance_json")) this.db.exec("ALTER TABLE scalar_results ADD COLUMN provenance_json TEXT");
     const documentColumns = this.db.prepare("PRAGMA table_info(documents)").all() as Array<{ name: string }>;
-    for (const [name, definition] of [["path_key","TEXT"],["mtime_ms","INTEGER"],["missing_at","TEXT"],["source_mode","TEXT NOT NULL DEFAULT 'referenced'"]] as const) if (!documentColumns.some((column) => column.name === name)) this.db.exec(`ALTER TABLE documents ADD COLUMN ${name} ${definition}`);
+    for (const [name, definition] of [["path_key","TEXT"],["mtime_ms","INTEGER"],["missing_at","TEXT"],["pending_append","TEXT"],["source_mode","TEXT NOT NULL DEFAULT 'referenced'"]] as const) if (!documentColumns.some((column) => column.name === name)) this.db.exec(`ALTER TABLE documents ADD COLUMN ${name} ${definition}`);
     const correctionColumns = this.db.prepare("PRAGMA table_info(corrections)").all() as Array<{name:string}>; if(!correctionColumns.some((column)=>column.name==="sequence"))this.db.exec("ALTER TABLE corrections ADD COLUMN sequence INTEGER");if(!correctionColumns.some((column)=>column.name==="undo_of"))this.db.exec("ALTER TABLE corrections ADD COLUMN undo_of TEXT");
+    recoverInterruptedOcr(this.db);
     this.scanProject(); this.startWatcher();
     return this.summary(parsed);
   }
@@ -171,7 +173,7 @@ export class WorkspaceService {
 
   scanProject(): DocumentSummary[] {
     const root = this.root(); const db = this.database(); const found = new Set<string>();
-    const visit = (directory: string) => { for (const entry of readdirSync(directory, { withFileTypes: true })) { if (ignoredNames.has(entry.name) || entry.name.startsWith(".")) continue; const absolute = join(directory, entry.name); if (entry.isSymbolicLink()) continue; if (entry.isDirectory()) { visit(absolute); continue; } if (!entry.isFile() || !supportedExtensions.has(extname(entry.name).toLowerCase())) continue; const rel = relative(root, absolute).split(sep).join("/"); const key = process.platform === "win32" ? rel.toLocaleLowerCase("en-US") : rel; found.add(key); const stat = statSync(absolute); const existing = db.prepare("SELECT id,size,mtime_ms mtimeMs FROM documents WHERE path_key=? OR relative_path=?").get(key, rel) as { id: string; size: number; mtimeMs: number | null } | undefined; if (existing) { const changed = existing.size !== stat.size || Number(existing.mtimeMs ?? 0) !== Math.trunc(stat.mtimeMs); db.prepare("UPDATE documents SET relative_path=?,path_key=?,original_name=?,size=?,mtime_ms=?,missing_at=NULL,status=CASE WHEN ? THEN 'stale' ELSE status END,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(rel,key,entry.name,stat.size,Math.trunc(stat.mtimeMs),changed ? 1 : 0,existing.id); } else { db.prepare("INSERT INTO documents(id,original_name,relative_path,path_key,sha256,size,mtime_ms,mime_type,page_count,status,source_mode) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(randomUUID(),entry.name,rel,key,"",stat.size,Math.trunc(stat.mtimeMs),mimeFor(entry.name),1,"queued","referenced"); } } };
+    const visit = (directory: string) => { for (const entry of readdirSync(directory, { withFileTypes: true })) { if (ignoredNames.has(entry.name) || entry.name.startsWith(".")) continue; const absolute = join(directory, entry.name); if (entry.isSymbolicLink()) continue; if (entry.isDirectory()) { visit(absolute); continue; } if (!entry.isFile() || !supportedExtensions.has(extname(entry.name).toLowerCase())) continue; const rel = relative(root, absolute).split(sep).join("/"); const key = process.platform === "win32" ? rel.toLocaleLowerCase("en-US") : rel; found.add(key); const stat = statSync(absolute); const existing = db.prepare("SELECT id,size,mtime_ms mtimeMs FROM documents WHERE path_key=? OR relative_path=?").get(key, rel) as { id: string; size: number; mtimeMs: number | null } | undefined; if (existing) { const changed = existing.size !== stat.size || Number(existing.mtimeMs ?? 0) !== Math.trunc(stat.mtimeMs); db.prepare("UPDATE documents SET relative_path=?,path_key=?,original_name=?,size=?,mtime_ms=?,missing_at=NULL,status=CASE WHEN ? OR missing_at IS NOT NULL THEN 'stale' ELSE status END,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(rel,key,entry.name,stat.size,Math.trunc(stat.mtimeMs),changed ? 1 : 0,existing.id); } else { db.prepare("INSERT INTO documents(id,original_name,relative_path,path_key,sha256,size,mtime_ms,mime_type,page_count,status,source_mode) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(randomUUID(),entry.name,rel,key,"",stat.size,Math.trunc(stat.mtimeMs),mimeFor(entry.name),1,"queued","referenced"); } } };
     visit(root); const referenced = db.prepare("SELECT id,path_key pathKey FROM documents WHERE source_mode='referenced'").all() as Array<{id:string;pathKey:string|null}>; for (const item of referenced) if (!item.pathKey || !found.has(item.pathKey)) db.prepare("UPDATE documents SET status='missing',missing_at=COALESCE(missing_at,CURRENT_TIMESTAMP),updated_at=CURRENT_TIMESTAMP WHERE id=?").run(item.id);
     return this.dashboard().documents;
   }
@@ -179,8 +181,27 @@ export class WorkspaceService {
 
   private startWatcher(): void {
     this.watcher?.close();
-    try { this.watcher = watch(this.root(), { recursive: true }, (_event, filename) => { const normalized = String(filename ?? "").split(sep).join("/"); if (!normalized || normalized === APP_DIRECTORY || normalized.startsWith(`${APP_DIRECTORY}/`) || normalized.split("/").some((part) => part.startsWith("."))) return; if (this.scanTimer) clearTimeout(this.scanTimer); this.scanTimer = setTimeout(() => { this.scanTimer = null; if (this.db) { try { const before=this.dashboard().documents;const after=this.scanProject();const patches=diffDocumentSummaries(before,after);if(patches.length)for(const listener of this.treePatchListeners)listener(patches); } catch { /* a transient rename is reconciled by the next event/manual scan */ } } }, 400); }); }
-    catch { this.watcher = null; }
+    const scheduleScan = () => {
+      if (this.scanTimer) clearTimeout(this.scanTimer);
+      this.scanTimer = setTimeout(() => {
+        this.scanTimer = null;
+        if (!this.db) return;
+        try {
+          const before = this.dashboard().documents;
+          const patches = diffDocumentSummaries(before, this.scanProject());
+          if (patches.length) for (const listener of this.treePatchListeners) listener(patches);
+        } catch { /* A transient rename is reconciled by the next event or manual scan. */ }
+      }, 400);
+    };
+    try {
+      this.watcher = watch(this.root(), { recursive: true }, (_event, filename) => {
+        const parts = String(filename ?? "").split(sep);
+        if (parts.some(part => part.startsWith("."))) return;
+        scheduleScan();
+      });
+    } catch { this.watcher = null; }
+    // macOS can miss changes between the initial scan and FSEvents starting delivery.
+    scheduleScan();
   }
 
   templates(): TemplateView[] {
@@ -210,7 +231,7 @@ export class WorkspaceService {
 
   summary(fallback?: { id?: string; name?: string }): WorkspaceSummary {
     const meta = this.db?.prepare("SELECT id,name FROM workspace_meta LIMIT 1").get() as DbRow | undefined;
-    const counts = this.db?.prepare("SELECT COUNT(DISTINCT d.id) fileCount, SUM(CASE WHEN s.status='review' THEN 1 ELSE 0 END) reviewCount, SUM(CASE WHEN s.status IN ('confirmed','corrected') THEN 1 ELSE 0 END) confirmedCount FROM documents d LEFT JOIN scalar_results s ON s.document_id=d.id").get() as DbRow | undefined;
+    const counts = this.db?.prepare("SELECT COUNT(DISTINCT d.id) fileCount, SUM(CASE WHEN s.status='review' THEN 1 ELSE 0 END) reviewCount, SUM(CASE WHEN s.status IN ('confirmed','corrected') THEN 1 ELSE 0 END) confirmedCount FROM documents d LEFT JOIN ocr_runs r ON r.document_id=d.id AND r.is_current=1 LEFT JOIN scalar_results s ON s.run_id=r.id").get() as DbRow | undefined;
     return { id: String(meta?.id ?? fallback?.id ?? ""), name: String(meta?.name ?? fallback?.name ?? ""), directory: this.root(), fileCount: Number(counts?.fileCount ?? 0), reviewCount: Number(counts?.reviewCount ?? 0), confirmedCount: Number(counts?.confirmedCount ?? 0) };
   }
 
@@ -219,13 +240,13 @@ export class WorkspaceService {
     const documents = db.prepare("SELECT id,original_name originalName,relative_path relativePath,mime_type mimeType,size,page_count pageCount,status,imported_at importedAt FROM documents ORDER BY imported_at DESC").all() as DocumentSummary[];
     const reviewRows = db.prepare("SELECT s.id,s.document_id documentId,d.original_name documentName,s.key,s.label,s.raw_value rawValue,s.corrected_value correctedValue,s.normalized_value normalizedValue,s.normalized_unit unit,s.confidence,s.status,s.provenance_json provenanceJson FROM scalar_results s JOIN documents d ON d.id=s.document_id JOIN ocr_runs r ON r.id=s.run_id WHERE r.is_current=1 ORDER BY CASE s.status WHEN 'review' THEN 0 ELSE 1 END,s.created_at").all() as Array<ReviewItem & { provenanceJson: string | null }>;
     const review = reviewRows.map(({ provenanceJson, ...item }) => ({ ...item, provenance: provenanceJson ? JSON.parse(provenanceJson) : null } as ReviewItem));
-    const rawTables = db.prepare("SELECT t.id,t.document_id documentId,t.table_key tableKey,t.name,t.columns_json columnsJson FROM table_instances t JOIN ocr_runs r ON r.id=t.run_id WHERE r.is_current=1").all() as Array<DbRow>;
-    const tables = rawTables.map((table) => { const rows = db.prepare("SELECT id FROM table_rows WHERE table_id=? ORDER BY row_index").all(table.id) as Array<{ id: string }>; const columns = JSON.parse(String(table.columnsJson)) as string[]; return { id: String(table.id), documentId: String(table.documentId), tableKey: String(table.tableKey), name: String(table.name), columns, rows: rows.map((row) => { const cells = db.prepare("SELECT id,column_key columnKey,COALESCE(corrected_value,raw_value) value,normalized_value normalizedValue,confidence,status FROM table_cells WHERE row_id=?").all(row.id) as Array<DbRow>; return { id: row.id, cells: Object.fromEntries(cells.map((cell) => [String(cell.columnKey), { id: String(cell.id), value: String(cell.value ?? ""), normalizedValue: cell.normalizedValue === null ? null : String(cell.normalizedValue), confidence: Number(cell.confidence), status: String(cell.status) }])) }; }) } as TableView; });
+    const rawTables = db.prepare("SELECT r.template_revision_id templateId,t.id,t.document_id documentId,t.table_key tableKey,t.name,t.columns_json columnsJson FROM table_instances t JOIN ocr_runs r ON r.id=t.run_id WHERE r.is_current=1").all() as Array<DbRow>;
+    const tables = rawTables.map((table) => { const rows = db.prepare("SELECT id FROM table_rows WHERE table_id=? ORDER BY row_index").all(table.id) as Array<{ id: string }>; const columns = JSON.parse(String(table.columnsJson)) as string[]; return { templateId: table.templateId ? String(table.templateId) : undefined, id: String(table.id), documentId: String(table.documentId), tableKey: String(table.tableKey), name: String(table.name), columns, rows: rows.map((row) => { const cells = db.prepare("SELECT id,column_key columnKey,raw_value rawValue,COALESCE(corrected_value,raw_value) value,normalized_value normalizedValue,confidence,status FROM table_cells WHERE row_id=?").all(row.id) as Array<DbRow>; return { id: row.id, cells: Object.fromEntries(cells.map((cell) => [String(cell.columnKey), { id: String(cell.id), rawValue: String(cell.rawValue ?? ""), value: String(cell.value ?? ""), normalizedValue: cell.normalizedValue === null ? null : String(cell.normalizedValue), confidence: Number(cell.confidence), status: String(cell.status) }])) }; }) } as TableView; });
     return { workspace: this.summary(), documents, review, tables };
   }
 
   correct(resultId: string, value: string, status: string, undoOf?: string): string {
-    const db = this.database(); const correctionId=randomUUID(); db.transaction(() => { const scalar = db.prepare("SELECT COALESCE(corrected_value,raw_value) value FROM scalar_results WHERE id=?").get(resultId) as DbRow | undefined; const cell = scalar ? undefined : db.prepare("SELECT COALESCE(corrected_value,raw_value) value FROM table_cells WHERE id=?").get(resultId) as DbRow | undefined; if (!scalar && !cell) throw new Error("対象の結果が見つかりません。"); const table = scalar ? "scalar_results" : "table_cells"; db.prepare(`UPDATE ${table} SET corrected_value=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).run(value, status, resultId); const sequence=Number((db.prepare("SELECT MAX(sequence) value FROM corrections WHERE result_id=?").get(resultId) as {value:number|null}).value??0)+1; db.prepare("INSERT INTO corrections(id,result_type,result_id,previous_value,next_value,status,sequence,undo_of) VALUES(?,?,?,?,?,?,?,?)").run(correctionId, scalar ? "scalar" : "cell", resultId, scalar?.value ?? cell?.value ?? null, value, status,sequence,undoOf??null); })(); return correctionId;
+    const db = this.database(); const correctionId=randomUUID(); db.transaction(() => { const scalar = db.prepare("SELECT COALESCE(corrected_value,raw_value) value FROM scalar_results WHERE id=?").get(resultId) as DbRow | undefined; const cell = scalar ? undefined : db.prepare("SELECT COALESCE(corrected_value,raw_value) value FROM table_cells WHERE id=?").get(resultId) as DbRow | undefined; if (!scalar && !cell) throw new Error("対象の結果が見つかりません。"); const table = scalar ? "scalar_results" : "table_cells"; db.prepare(`UPDATE ${table} SET corrected_value=?,normalized_value=NULL,normalized_unit=NULL,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).run(value, status, resultId); const sequence=Number((db.prepare("SELECT MAX(sequence) value FROM corrections WHERE result_id=?").get(resultId) as {value:number|null}).value??0)+1; db.prepare("INSERT INTO corrections(id,result_type,result_id,previous_value,next_value,status,sequence,undo_of) VALUES(?,?,?,?,?,?,?,?)").run(correctionId, scalar ? "scalar" : "cell", resultId, scalar?.value ?? cell?.value ?? null, value, status,sequence,undoOf??null); })(); return correctionId;
   }
 
   normalize(value: string, dimension: string, sourceUnit: string, targetUnit: string): string | null {

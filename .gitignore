@@ -40,3 +40,4 @@ Thumbs.db
 /test_data/workspace.json
 /test_data/test_data.lock
 /test_data/files/
+frontend/dist-web/

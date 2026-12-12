@@ -47,8 +47,8 @@ export type TreePatch = { type: "upsert"; document: DocumentSummary } | { type: 
 export type ReviewSequence = { documentIds: string[]; currentIndex: number };
 export type TemplateRegion = z.infer<typeof templateRegionSchema> & { id: string };
 export type TemplateView = { id: string; name: string; scopePath: string; revision: number; status: "draft" | "ready"; sourceDocumentId: string; regions: TemplateRegion[] };
-export type ReviewItem = { id: string; documentId: string; documentName: string; key: string; label: string; rawValue: string; correctedValue: string | null; normalizedValue: string | null; unit: string | null; confidence: number; status: string; provenance: { attempts?: Array<{ provider: AiProvider; model: string; latencyMs: number; usage?: Record<string, number>; error?: string }>; crop?: z.infer<typeof bboxSchema> } | null };
-export type TableView = { id: string; documentId: string; tableKey: string; name: string; columns: string[]; rows: Array<{ id: string; cells: Record<string, { id: string; value: string; normalizedValue: string | null; confidence: number; status: string }> }> };
+export type ReviewItem = { id: string; documentId: string; documentName: string; key: string; label: string; rawValue: string; correctedValue: string | null; normalizedValue: string | null; unit: string | null; confidence: number; status: string; provenance: { requiresReview?: boolean; templateId?: string; page?: number; attempts?: Array<{ provider: AiProvider; model: string; latencyMs: number; usage?: Record<string, number>; error?: string }>; crop?: z.infer<typeof bboxSchema> } | null };
+export type TableView = { templateId?: string; id: string; documentId: string; tableKey: string; name: string; columns: string[]; rows: Array<{ id: string; cells: Record<string, { rawValue?: string; id: string; value: string; normalizedValue: string | null; confidence: number; status: string }> }> };
 
 export type OcrAppApi = {
   healthOcr(): Promise<{ tesseract: string; languages: string[]; tessdataPrefix: string }>;
@@ -60,7 +60,7 @@ export type OcrAppApi = {
   executeMigration(directory: string): Promise<MigrationReport>;
   scanProject(): Promise<DocumentSummary[]>;
   onTreePatches(listener: (patches: TreePatch[]) => void): () => void;
-  previewUrl(documentId: string): Promise<string>;
+  previewUrl(documentId: string, page?: number): Promise<string>;
   getTemplates(): Promise<TemplateView[]>;
   saveTemplate(input: z.input<typeof templateSaveSchema>): Promise<TemplateView>;
   applyTemplate(input: { templateId: string; currentDocumentId: string }): Promise<{ batchId: string; processed: number }>;
@@ -68,7 +68,7 @@ export type OcrAppApi = {
   processDocument(input: z.input<typeof processDocumentSchema>): Promise<{ runId: string; fields: number; tables: number }>;
   processTable(input: z.input<typeof processTableSchema>): Promise<TableView>;
   cloudExtract(input: z.input<typeof cloudExtractSchema>): Promise<{ item: ReviewItem; attempts: Array<{ provider: AiProvider; model: string; latencyMs: number; usage?: Record<string, number>; error?: string }> }>;
-  getDashboard(): Promise<{ workspace: WorkspaceSummary; documents: DocumentSummary[]; review: ReviewItem[]; tables: TableView[] }>;
+  getDashboard(): Promise<{ exportBlockReason?: string | null; workspace: WorkspaceSummary; documents: DocumentSummary[]; review: ReviewItem[]; tables: TableView[] }>;
   correct(input: z.input<typeof correctionSchema>): Promise<string>;
   setSecret(input: z.input<typeof secretSchema>): Promise<void>;
   hasSecret(provider: AiProvider): Promise<boolean>;
