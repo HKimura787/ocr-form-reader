@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCR Form Reader 画面設計カタログ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#F2F2F2;color:#1A1A1A;font:16px/1.7 'Noto Sans JP',sans-serif;letter-spacing:.02em;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.5}
+a{color:#0017C1}a:hover{color:#00118F}
+:focus-visible{outline:4px solid #1A1A1A;outline-offset:2px;box-shadow:0 0 0 2px #FFD43D}
+.hd{background:#fff;padding:32px 24px}
+.in{max-width:1240px;margin:0 auto}
+.hd h1{font-size:32px}
+.lead{color:#4D4D4D;margin-top:8px;max-width:48em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0;list-style:none}
+.flow li{display:flex;align-items:center;gap:8px;background:#E8F1FE;color:#00118F;border-radius:999px;padding:4px 16px 4px 4px;font-weight:700}
+.flow .n{width:28px;height:28px;border-radius:50%;background:#0017C1;color:#fff;display:grid;place-items:center;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:32px 24px 64px;display:flex;flex-direction:column;gap:40px}
+.sec h2{font-size:24px;margin-bottom:16px}
+.grid{display:grid;gap:24px}
+.desk{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.ph{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+.card{background:#fff;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:#1A1A1A}
+.card:hover{background:#E8F1FE;color:#1A1A1A}
+.pv{position:relative;background:#E6E6E6;overflow:hidden}
+.desk .pv{aspect-ratio:1440/900}
+.ph .pv{aspect-ratio:390/844}
+.pv iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;pointer-events:none;background:#F2F2F2}
+.desk .pv iframe{width:1440px;height:900px}
+.ph .pv iframe{width:390px;height:844px}
+.meta{padding:16px 20px 20px;display:flex;flex-direction:column;gap:4px}
+.meta h3{font-size:18px}
+.meta p{font-size:14px;color:#4D4D4D}
+.tag{align-self:flex-start;border-radius:4px;padding:0 8px;font-size:14px;background:#F2F2F2;color:#333}
+.note{background:#fff;border-radius:16px;padding:24px}
+.note ul{margin:8px 0 0;padding-left:1.4em}
+@media(max-width:600px){.hd{padding:24px 16px}.hd h1{font-size:24px}main{padding:24px 16px 48px;gap:32px}}
+</style>
+</head>
+<body>
+<header class="hd"><div class="in">
+<h1>OCR Form Reader 画面設計カタログ</h1>
+<p class="lead">ホームと、取り込みから出力までの4ステップの画面案です。デジタル庁デザインシステムを参考にしています。カードを押すと各画面を開けます。</p>
+<ol class="flow" aria-label="作業の流れ">
+<li><span class="n">⌂</span>ホーム</li><li><span class="n">1</span>取り込み</li><li><span class="n">2</span>読み取り範囲</li><li><span class="n">3</span>確認</li><li><span class="n">4</span>出力</li>
+</ol>
+</div></header>
+<main>
+<section class="sec" aria-labelledby="d"><h2 id="d">デスクトップ（1440 × 900）</h2><div class="grid desk" id="desk"></div></section>
+<section class="sec" aria-labelledby="p"><h2 id="p">スマホ（390 × 844）</h2><div class="grid ph" id="ph"></div></section>
+<section class="note" aria-labelledby="r"><h2 id="r" style="font-size:20px">設計の決まりごと</h2>
+<ul>
+<li>色・文字・ボタンの大きさ・フォーカス表示は、デジタル庁デザインシステムのトークンに合わせています。</li>
+<li>枠線は、背景と同じ色で塗った部品にだけ付けます。</li>
+<li>操作の説明は文章ではなく、アイコン・チップ・図で示します。文字入力は修正のときだけです。</li>
+<li>複数フォルダーを一度に読み取り、ホームから確認待ちのジョブに進めます。</li>
+<li>幅600px以下では、主な操作を画面下の固定バーに置きます。</li>
+<li>画面内の値はすべてサンプルデータです。</li>
+</ul></section>
+</main>
+<script>
+const S = [
+ ['Home', 'ホーム', '一括取り込み、ジョブの状態と次の操作'],
+ ['Main', '1 取り込み', '複数フォルダー、様式の自動分類、まとめて読み取り'],
+ ['Template', '2 読み取り範囲', '欄の自動検出・ドラッグ、欄の種類をチップで選ぶ'],
+ ['Review', '3 確認', '確からしさの低い値だけを OK・空欄・保留'],
+ ['Export', '4 出力', '出力の形を図付きカードで選んで保存'],
+];
+function card(file, title, desc, phone) {
+  const a = document.createElement('a');
+  a.className = 'card'; a.href = file;
+  a.innerHTML = `<div class="pv"><iframe src="${file}" title="${title} のプレビュー" loading="lazy" tabindex="-1" aria-hidden="true"></iframe></div>
+    <div class="meta"><h3>${title}</h3><p>${desc}</p><span class="tag">${file}</span></div>`;
+  return a;
+}
+const desk = document.getElementById('desk'), ph = document.getElementById('ph');
+for (const [f, t, d] of S) {
+  desk.append(card(`${f}.html`, t, d, false));
+  ph.append(card(`${f}Phone.html`, t, d, true));
+}
+function fit() {
+  document.querySelectorAll('.pv').forEach(pv => {
+    const fr = pv.querySelector('iframe');
+    fr.style.transform = `scale(${pv.clientWidth / parseFloat(getComputedStyle(fr).width)})`;
+  });
+}
+new ResizeObserver(fit).observe(document.body);
+fit();
+</script>
+</body>
+</html>

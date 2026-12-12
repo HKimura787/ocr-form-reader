@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホーム</title>
+<meta name="claude:search" content="OCR Form Reader のホーム画面案。調査票フォルダーを複数まとめて取り込み、読み取り中・確認待ち・出力できるジョブを一覧で見て、あとから確認や出力に進む。デジタル庁デザインシステムを参考にした青と白の業務アプリ画面。">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Zen+Kurenaido&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+html,body{height:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#F2F2F2;color:#1A1A1A;font:16px/1.7 'Noto Sans JP',sans-serif;letter-spacing:.02em;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.5}
+a{color:#0017C1}a:hover{color:#00118F}
+button,input{font:inherit;letter-spacing:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:4px solid #1A1A1A;outline-offset:2px;box-shadow:0 0 0 2px #FFD43D}
+.app{min-height:100%;display:flex;flex-direction:column}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:12px 24px;background:#fff}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:17px;color:#1A1A1A;text-decoration:none}
+.logo{width:40px;height:40px;border-radius:8px;background:#0017C1;color:#fff;display:grid;place-items:center;flex:none}
+.steps{display:flex;gap:4px;margin:0 auto;padding:0;list-style:none}
+.steps a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;text-decoration:none;color:#4D4D4D;white-space:nowrap}
+.steps .n{width:24px;height:24px;border-radius:50%;background:#E6E6E6;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.steps .done{color:#0017C1}.steps .done .n{background:#E8F1FE}
+.steps [aria-current]{background:#0017C1;color:#fff;font-weight:700}.steps [aria-current] .n{background:#fff;color:#0017C1}
+.cnt{background:#fff;color:#0017C1;border-radius:999px;padding:0 8px;font-size:13px}
+.btn,.btn2,.btn3{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 24px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap}
+.btn{background:#0017C1;color:#fff}.btn:hover{background:#00118F;color:#fff}
+.btn2{background:#fff;color:#0017C1;box-shadow:inset 0 0 0 1px #0017C1}
+.btn3{background:#fff;color:#0017C1}
+.btn2:hover,.btn3:hover{background:#E8F1FE;color:#00118F}
+.md{min-height:48px;padding:0 16px}
+.icb{width:48px;height:48px;border-radius:8px;display:grid;place-items:center;background:#F2F2F2;color:#333;flex:none}
+.icb.w{background:#fff}
+.card{background:#fff;border-radius:16px;padding:24px}
+.sub{background:#F2F2F2;border-radius:12px;padding:16px}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:4px;padding:0 8px;font-size:14px;line-height:1.7;white-space:nowrap;background:#F2F2F2;color:#333}
+.tag.w{background:#fff}.tag.warn{background:#FFEEE2;color:#AC3E00}.tag.ok{background:#E6F5EC;color:#115A36}.tag.run{background:#E8F1FE;color:#00118F}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:#F2F2F2;color:#1A1A1A;white-space:nowrap}
+.chip.w{background:#fff}
+.chip[aria-pressed=true],.chip[aria-checked=true],.chip[aria-current]{background:#0017C1;color:#fff;font-weight:700}
+kbd{font:inherit;font-size:13px;font-weight:400;padding:0 6px;border-radius:4px;background:rgba(255,255,255,.22)}
+.btn2 kbd,.btn3 kbd{background:#F2F2F2;color:#333}
+.meter{height:8px;border-radius:4px;background:#E6E6E6;overflow:hidden;display:flex}.meter i{display:block;background:#0017C1}
+.muted{color:#4D4D4D}.s{font-size:14px}.b{font-weight:700}
+.mob{display:none}
+.bar{position:sticky;bottom:0;z-index:5;background:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));gap:8px;box-shadow:0 -2px 8px 1px rgba(0,0,0,.1),0 -1px 5px rgba(0,0,0,.12)}
+.bar>*{flex:1}
+.scrollx{overflow-x:auto}
+.hand{font-family:'Zen Kurenaido','Noto Sans JP',sans-serif;color:#1B2F8A}
+@media(max-width:600px){
+ .desk{display:none!important}.mob{display:flex}
+ .hd{padding:8px 16px;gap:4px 12px}
+ .steps{margin:0;width:100%;justify-content:space-between;order:3}
+ .steps a{padding:0 10px}
+ .steps a:not([aria-current]) .lb{display:none}
+ .card{padding:16px;border-radius:12px}
+ kbd{display:none}
+ .btn,.btn2,.btn3{padding:0 16px}
+}
+
+.hm{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:32px 24px 48px;display:flex;flex-direction:column;gap:24px}
+.drop{background:#E8F1FE;border-radius:16px;padding:32px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
+.dicon{width:88px;height:88px;border-radius:50%;background:#fff;color:#0017C1;display:grid;place-items:center;flex:none}
+.dtxt{display:flex;flex-direction:column;gap:8px}.fmts{display:flex;flex-wrap:wrap;gap:6px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tile{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:#1A1A1A}.tile:hover{background:#E8F1FE;color:#1A1A1A}
+.num{font-size:45px;font-weight:700;line-height:1.4}
+.jobs{list-style:none;margin:0;padding:0}
+.job{display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid #CCCCCC}
+.jmain{flex:1;display:flex;flex-direction:column}
+.jact{display:flex;align-items:center;gap:8px}
+.sw{width:52px;height:32px;border-radius:999px;background:#0017C1;position:relative;flex:none}
+.sw i{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#fff}
+@media(max-width:600px){
+ .hm{padding:16px 16px 32px;gap:16px}
+ .drop{padding:20px;flex-direction:column;align-items:stretch;text-align:center}
+ .dicon{width:72px;height:72px;margin:0 auto}.fmts{justify-content:center}.drop .btn{margin:0!important}
+ .tiles{gap:8px}.tile{padding:12px;gap:4px}.tile .tag{font-size:13px;padding:0 6px}.num{font-size:28px}.tile .s{display:none}
+ .job{flex-wrap:wrap;gap:12px}.job>span{display:none}.jact{width:100%}.jact>a{flex:1}
+}</style>
+</helmet>
+<div class="app">
+<header class="hd"><a class="brand" href="Home.html" aria-label="ホームへ"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">OCR Form Reader</span></a><div style="margin-left:auto;display:flex;align-items:center;gap:8px"><button class="icb" aria-label="通知" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span style="position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:#EC0000"></span></button><button class="icb" aria-label="設定"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button></div></header><main class="hm">
+<section class="drop" aria-label="取り込み">
+<span class="dicon"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a2 2 0 0 1 2-2h3l2 2h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M3 15V6a2 2 0 0 1 2-2h3l1.5 1.5"/><path d="M13.5 15.5v-5M11.3 12.7l2.2-2.2 2.2 2.2"/></svg></span>
+<div class="dtxt"><h1 style="font-size:28px">取り込む</h1>
+<div class="fmts"><span class="tag w"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h8l5 5v14H6z"/><path d="M14 2.5v5h5"/></svg> PDF</span><span class="tag w"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h8l5 5v14H6z"/><path d="M14 2.5v5h5"/></svg> PNG</span><span class="tag w"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h8l5 5v14H6z"/><path d="M14 2.5v5h5"/></svg> JPG</span><span class="tag w"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="1.5"/><path d="M5 6v13.5A1.5 1.5 0 0 0 6.5 21H16"/></svg> 複数</span><span class="tag w"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> 原本</span></div></div>
+<a class="btn" href="Main.html" style="margin-left:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a2 2 0 0 1 2-2h3l2 2h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M3 15V6a2 2 0 0 1 2-2h3l1.5 1.5"/><path d="M13.5 15.5v-5M11.3 12.7l2.2-2.2 2.2 2.2"/></svg>フォルダーを選ぶ</a>
+</section>
+<div class="tiles"><a href="#" class="card tile"><span class="tag run"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 読み取り中</span><span><span class="num">2</span><span class="muted s"> 件のジョブ</span></span></a><a href="#" class="card tile"><span class="tag warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> 確認待ち</span><span><span class="num">136</span><span class="muted s"> 件</span></span></a><a href="#" class="card tile"><span class="tag ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> 出力できる</span><span><span class="num">3</span><span class="muted s"> 件のジョブ</span></span></a></div>
+<section class="card" style="padding:8px 24px 16px">
+<div style="display:flex;align-items:center;gap:8px;padding:12px 0 4px"><h2 style="font-size:20px;white-space:nowrap">ジョブ</h2>
+<div style="margin-left:auto;display:flex;gap:4px" class="scrollx" role="tablist"><button class="chip" aria-pressed="true">すべて</button><button class="chip">確認待ち</button><button class="chip">完了</button></div></div>
+<ul class="jobs"><li class="job"><span aria-hidden="true" style="width:44px;height:56px;flex:none;border-radius:4px;background:#F2F2F2;padding:7px;display:flex;flex-direction:column;gap:5px"><i style="height:4px;background:#B3B3B3;width:70%"></i><i style="height:9px;background:#E6E6E6"></i><i style="height:4px;background:#CCCCCC"></i><i style="height:4px;background:#CCCCCC;width:80%"></i><i style="flex:1;background:#E6E6E6"></i></span><div class="jmain"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px"><span class="b">業務環境アンケート 2026</span><span class="tag run">読み取り中</span></div><div class="s muted">手書き 20件 ・ 印字 10件 ・ 残り約3分</div><div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="meter" style="flex:1"><i style="width:60%"></i></span><span class="s muted" style="white-space:nowrap">18 / 30</span></div></div><div class="jact"><button class="icb" aria-label="一時停止"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div></li><li class="job"><span aria-hidden="true" style="width:44px;height:56px;flex:none;border-radius:4px;background:#F2F2F2;padding:7px;display:flex;flex-direction:column;gap:5px"><i style="height:4px;background:#B3B3B3;width:70%"></i><i style="height:9px;background:#E6E6E6"></i><i style="height:4px;background:#CCCCCC"></i><i style="height:4px;background:#CCCCCC;width:80%"></i><i style="flex:1;background:#E6E6E6"></i></span><div class="jmain"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px"><span class="b">来場者カード 冬</span><span class="tag run">待機中</span></div><div class="s muted">印字 120件 ・ 次に開始</div><div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="meter" style="flex:1"><i style="width:0%"></i></span><span class="s muted" style="white-space:nowrap">0 / 120</span></div></div><div class="jact"><button class="icb" aria-label="一時停止"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div></li><li class="job"><span aria-hidden="true" style="width:44px;height:56px;flex:none;border-radius:4px;background:#F2F2F2;padding:7px;display:flex;flex-direction:column;gap:5px"><i style="height:4px;background:#B3B3B3;width:70%"></i><i style="height:9px;background:#E6E6E6"></i><i style="height:4px;background:#CCCCCC"></i><i style="height:4px;background:#CCCCCC;width:80%"></i><i style="flex:1;background:#E6E6E6"></i></span><div class="jmain"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px"><span class="b">研修 受講者アンケート</span><span class="tag warn">確認 94</span></div><div class="s muted">手書き 48件 ・ 昨日</div></div><div class="jact"><a class="btn md" href="Review.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>確認</a></div></li><li class="job"><span aria-hidden="true" style="width:44px;height:56px;flex:none;border-radius:4px;background:#F2F2F2;padding:7px;display:flex;flex-direction:column;gap:5px"><i style="height:4px;background:#B3B3B3;width:70%"></i><i style="height:9px;background:#E6E6E6"></i><i style="height:4px;background:#CCCCCC"></i><i style="height:4px;background:#CCCCCC;width:80%"></i><i style="flex:1;background:#E6E6E6"></i></span><div class="jmain"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px"><span class="b">窓口 申請書 12月</span><span class="tag warn">範囲が必要</span></div><div class="s muted">新しい様式 1 ・ 22件 ・ 今日 9:12</div></div><div class="jact"><a class="btn2 md" href="Template.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>範囲</a></div></li><li class="job"><span aria-hidden="true" style="width:44px;height:56px;flex:none;border-radius:4px;background:#F2F2F2;padding:7px;display:flex;flex-direction:column;gap:5px"><i style="height:4px;background:#B3B3B3;width:70%"></i><i style="height:9px;background:#E6E6E6"></i><i style="height:4px;background:#CCCCCC"></i><i style="height:4px;background:#CCCCCC;width:80%"></i><i style="flex:1;background:#E6E6E6"></i></span><div class="jmain"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px"><span class="b">来場者カード 秋</span><span class="tag ok">確認済み</span></div><div class="s muted">印字 96件 ・ 12月3日</div></div><div class="jact"><a class="btn2 md" href="Export.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>出力</a></div></li></ul>
+</section>
+<div class="sub" style="display:flex;align-items:center;gap:12px;background:#fff"><span style="color:#0017C1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></span><span class="b" style="flex:1">終わったら通知</span>
+<button role="switch" aria-checked="true" aria-label="終わったら通知" class="sw"><i></i></button></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

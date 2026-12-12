@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>読み取り範囲の設定</title>
+<meta name="claude:search" content="OCR Form Reader の読み取り範囲設定画面案。用紙の画像の上で欄を自動で見つけるかドラッグで囲み、欄の種類をチップで選ぶ。右に読み取る項目の一覧、同じ様式の全件にまとめて適用するボタン。">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Zen+Kurenaido&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+html,body{height:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#F2F2F2;color:#1A1A1A;font:16px/1.7 'Noto Sans JP',sans-serif;letter-spacing:.02em;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.5}
+a{color:#0017C1}a:hover{color:#00118F}
+button,input{font:inherit;letter-spacing:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:4px solid #1A1A1A;outline-offset:2px;box-shadow:0 0 0 2px #FFD43D}
+.app{min-height:100%;display:flex;flex-direction:column}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:12px 24px;background:#fff}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:17px;color:#1A1A1A;text-decoration:none}
+.logo{width:40px;height:40px;border-radius:8px;background:#0017C1;color:#fff;display:grid;place-items:center;flex:none}
+.steps{display:flex;gap:4px;margin:0 auto;padding:0;list-style:none}
+.steps a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;text-decoration:none;color:#4D4D4D;white-space:nowrap}
+.steps .n{width:24px;height:24px;border-radius:50%;background:#E6E6E6;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.steps .done{color:#0017C1}.steps .done .n{background:#E8F1FE}
+.steps [aria-current]{background:#0017C1;color:#fff;font-weight:700}.steps [aria-current] .n{background:#fff;color:#0017C1}
+.cnt{background:#fff;color:#0017C1;border-radius:999px;padding:0 8px;font-size:13px}
+.btn,.btn2,.btn3{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 24px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap}
+.btn{background:#0017C1;color:#fff}.btn:hover{background:#00118F;color:#fff}
+.btn2{background:#fff;color:#0017C1;box-shadow:inset 0 0 0 1px #0017C1}
+.btn3{background:#fff;color:#0017C1}
+.btn2:hover,.btn3:hover{background:#E8F1FE;color:#00118F}
+.md{min-height:48px;padding:0 16px}
+.icb{width:48px;height:48px;border-radius:8px;display:grid;place-items:center;background:#F2F2F2;color:#333;flex:none}
+.icb.w{background:#fff}
+.card{background:#fff;border-radius:16px;padding:24px}
+.sub{background:#F2F2F2;border-radius:12px;padding:16px}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:4px;padding:0 8px;font-size:14px;line-height:1.7;white-space:nowrap;background:#F2F2F2;color:#333}
+.tag.w{background:#fff}.tag.warn{background:#FFEEE2;color:#AC3E00}.tag.ok{background:#E6F5EC;color:#115A36}.tag.run{background:#E8F1FE;color:#00118F}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:#F2F2F2;color:#1A1A1A;white-space:nowrap}
+.chip.w{background:#fff}
+.chip[aria-pressed=true],.chip[aria-checked=true],.chip[aria-current]{background:#0017C1;color:#fff;font-weight:700}
+kbd{font:inherit;font-size:13px;font-weight:400;padding:0 6px;border-radius:4px;background:rgba(255,255,255,.22)}
+.btn2 kbd,.btn3 kbd{background:#F2F2F2;color:#333}
+.meter{height:8px;border-radius:4px;background:#E6E6E6;overflow:hidden;display:flex}.meter i{display:block;background:#0017C1}
+.muted{color:#4D4D4D}.s{font-size:14px}.b{font-weight:700}
+.mob{display:none}
+.bar{position:sticky;bottom:0;z-index:5;background:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));gap:8px;box-shadow:0 -2px 8px 1px rgba(0,0,0,.1),0 -1px 5px rgba(0,0,0,.12)}
+.bar>*{flex:1}
+.scrollx{overflow-x:auto}
+.hand{font-family:'Zen Kurenaido','Noto Sans JP',sans-serif;color:#1B2F8A}
+@media(max-width:600px){
+ .desk{display:none!important}.mob{display:flex}
+ .hd{padding:8px 16px;gap:4px 12px}
+ .steps{margin:0;width:100%;justify-content:space-between;order:3}
+ .steps a{padding:0 10px}
+ .steps a:not([aria-current]) .lb{display:none}
+ .card{padding:16px;border-radius:12px}
+ kbd{display:none}
+ .btn,.btn2,.btn3{padding:0 16px}
+}
+
+.tpl{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr) 340px}
+.lft{background:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:24px}
+.grpl{display:flex;flex-direction:column;gap:8px}.grpl>.chip{justify-content:space-between}
+.ctr{display:flex;flex-direction:column;min-width:0}
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:16px 24px}
+.pw{flex:1;overflow:auto;padding:8px 24px 32px;display:flex;justify-content:center}
+.paper{position:relative;width:560px;height:640px;flex:none;background:#fff;font-size:12px;color:#333;box-shadow:0 2px 8px 1px rgba(0,0,0,.1),0 1px 5px 0 rgba(0,0,0,.3)}
+.q{position:absolute;left:40px;width:480px;height:22px;background:#E6E6E6;padding:2px 8px;line-height:18px}
+.ln{position:absolute;border:1px solid #949494}
+.fb{position:absolute;background:rgba(0,49,216,.16);border-radius:4px}
+.fb span{position:absolute;top:-22px;left:0;background:#0017C1;color:#fff;font-size:13px;line-height:20px;padding:0 6px;border-radius:4px;white-space:nowrap}
+.fb.sel{background:rgba(199,71,0,.22)}.fb.sel span{background:#C74700}
+.ghost{position:absolute;left:300px;top:496px;width:212px;height:40px;border:2px dashed #0031D8;border-radius:4px}
+.ghost i{position:absolute;left:-6px;top:-6px;width:10px;height:10px;border-radius:50%;background:#0031D8}
+.ghost b{position:absolute;inset:0;display:grid;place-items:center;color:#0031D8;font-size:20px}
+.dlg{position:absolute;left:44px;top:336px;width:472px;background:#fff;border:1px solid #949494;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;font-size:16px;color:#1A1A1A;box-shadow:0 6px 20px 3px rgba(0,0,0,.1),0 2px 10px rgba(0,0,0,.3)}
+.sheet{flex-direction:column;gap:12px;background:#fff;border-radius:16px 16px 0 0;padding:16px;box-shadow:0 -2px 8px 1px rgba(0,0,0,.1)}
+.rgt{background:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:8px}
+.its{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;flex:1}
+.it{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 8px;border-radius:8px}
+.it.sel{background:#FFEEE2}
+.no{width:28px;height:28px;border-radius:50%;background:#F2F2F2;display:grid;place-items:center;font-size:14px;flex:none}.it.sel .no{background:#fff}
+@media(max-width:600px){
+ .tpl{grid-template-columns:minmax(0,1fr)}
+ .lft{flex-direction:row;padding:12px 16px;gap:8px;overflow-x:auto}.grpl{flex-direction:row;flex:none}
+ .tb{padding:12px 16px}.pw{padding:0 16px 16px}.paper{zoom:.62}
+ .rgt{padding:16px}
+}</style>
+</helmet>
+<div class="app">
+<header class="hd"><a class="brand" href="HomePhone.html" aria-label="ホームへ"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">窓口 申請書 12月</span></a><ol class="steps" aria-label="作業の流れ"><li><a href="MainPhone.html" class="done"><span class="n"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="lb">取り込み</span></a></li><li><a href="TemplatePhone.html" aria-current="step"><span class="n">2</span><span class="lb">読み取り範囲</span></a></li><li><a href="ReviewPhone.html"><span class="n">3</span><span class="lb">確認</span></a></li><li><a href="ExportPhone.html"><span class="n">4</span><span class="lb">出力</span></a></li></ol><div style="margin-left:auto;display:flex;align-items:center;gap:8px"><span role="status" aria-label="保存済み" title="保存済み" style="color:#197A4B;display:grid;place-items:center;width:48px;height:48px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M9.5 13.2l1.9 1.9 3.6-3.6"/></svg></span></div></header><div class="tpl">
+<aside class="lft" aria-label="様式とページ">
+<div class="grpl"><span class="s muted desk">様式</span>
+<button class="chip" aria-current="true">窓口 申請書 <span class="tag warn" style="font-size:13px">22</span></button>
+</div>
+<div class="grpl"><span class="s muted desk">ページ</span>
+<div style="display:flex;gap:8px"><button class="chip" aria-current="true" style="min-width:48px;justify-content:center">1</button><button class="chip" style="min-width:48px;justify-content:center">2</button></div></div>
+</aside>
+<section class="ctr">
+<div class="tb"><button class="btn3 md"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>欄を自動で見つける</button>
+<div style="margin-left:auto;display:flex;gap:8px"><button class="icb w" aria-label="元に戻す"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="icb w desk" aria-label="縮小"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button class="icb w desk" aria-label="拡大"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+<div class="pw"><div class="paper">
+<div style="position:absolute;left:40px;top:28px;font-size:15px;font-weight:700;color:#1A1A1A">業務環境アンケート</div>
+<div class="q" style="top:72px">Q01 回答者情報</div>
+<div style="position:absolute;left:48px;top:102px">回答者ID</div><div class="ln" style="left:110px;top:98px;width:120px;height:24px"></div>
+<div style="position:absolute;left:290px;top:102px">回答日</div><div class="ln" style="left:340px;top:98px;width:120px;height:24px"></div>
+<div class="q" style="top:148px">Q02 主な勤務形態（1つ）</div>
+<div style="position:absolute;left:60px;top:182px;display:flex;gap:52px"><span>○ 出社中心</span><span>○ 在宅中心</span><span>○ 併用</span><span>○ その他</span></div>
+<div class="q" style="top:228px">Q05 改善してほしい点（自由記述）</div><div class="ln" style="left:48px;top:258px;width:464px;height:64px"></div>
+<div class="q" style="top:466px">Q06 一日の平均利用時間</div><div class="ln" style="left:48px;top:500px;width:80px;height:24px"></div>
+<div style="position:absolute;left:136px;top:502px">時間 / 日</div>
+<div class="q" style="top:552px">Q07 その他</div><div class="ln" style="left:48px;top:582px;width:464px;height:36px"></div>
+<div class="ghost" aria-hidden="true"><i></i><svg style="position:absolute;right:-18px;bottom:-22px" width="28" height="28" viewBox="0 0 24 24" fill="#1A1A1A" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 7-6 1.6L10.5 18z"/></svg><b>＋</b></div>
+<div class="fb" style="left:106px;top:94px;width:128px;height:32px"><span>文字 回答者ID</span></div><div class="fb" style="left:336px;top:94px;width:128px;height:32px"><span>日付 回答日</span></div><div class="fb" style="left:50px;top:176px;width:440px;height:30px"><span>丸・チェック 勤務形態 ×4</span></div><div class="fb sel" style="left:44px;top:254px;width:472px;height:72px"><span>手書き 改善点</span></div><div class="fb" style="left:44px;top:496px;width:90px;height:32px"><span>数字 利用時間</span></div>
+<div class="dlg desk" role="dialog" aria-label="この欄"><div style="display:flex;align-items:center;gap:8px"><span class="s muted">項目名</span><span class="b" style="font-size:18px">改善点</span><span class="tag run"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> 見出し</span><button class="icb" style="margin-left:auto" aria-label="項目名を変える"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div><div role="radiogroup" aria-label="欄の種類" style="display:flex;flex-wrap:wrap;gap:8px"><button class="chip" aria-checked="false" role="radio">文字</button><button class="chip" aria-checked="true" role="radio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>手書き</button><button class="chip" aria-checked="false" role="radio">数字</button><button class="chip" aria-checked="false" role="radio">日付</button><button class="chip" aria-checked="false" role="radio">丸・チェック</button><button class="chip" aria-checked="false" role="radio">表</button></div><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" style="width:24px;height:24px;accent-color:#0017C1;margin:0"> 必須</label></div>
+</div></div>
+<div class="sheet mob" role="dialog" aria-label="この欄"><div style="display:flex;align-items:center;gap:8px"><span class="s muted">項目名</span><span class="b" style="font-size:18px">改善点</span><span class="tag run"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> 見出し</span><button class="icb" style="margin-left:auto" aria-label="項目名を変える"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div><div role="radiogroup" aria-label="欄の種類" style="display:flex;flex-wrap:wrap;gap:8px"><button class="chip" aria-checked="false" role="radio">文字</button><button class="chip" aria-checked="true" role="radio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>手書き</button><button class="chip" aria-checked="false" role="radio">数字</button><button class="chip" aria-checked="false" role="radio">日付</button><button class="chip" aria-checked="false" role="radio">丸・チェック</button><button class="chip" aria-checked="false" role="radio">表</button></div><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" style="width:24px;height:24px;accent-color:#0017C1;margin:0"> 必須</label></div>
+</section>
+<aside class="rgt" aria-label="読み取る項目">
+<div style="display:flex;align-items:baseline;justify-content:space-between;padding:0 8px"><h2 style="font-size:18px">読み取る項目</h2><span class="s muted">6</span></div>
+<ol class="its"><li class="it"><span class="no">1</span><span class="b" style="flex:1">回答者ID</span><span class="tag">文字</span></li><li class="it"><span class="no">2</span><span class="b" style="flex:1">回答日</span><span class="tag">日付</span></li><li class="it"><span class="no">3</span><span class="b" style="flex:1">勤務形態</span><span class="tag">丸・チェック</span></li><li class="it sel"><span class="no">4</span><span class="b" style="flex:1">改善点</span><span class="tag">手書き</span></li><li class="it"><span class="no">5</span><span class="b" style="flex:1">利用時間</span><span class="tag">数字</span></li><li class="it"><span class="no">6</span><span class="b" style="flex:1">利用ツール一覧</span><span class="tag">表 ・ 2ページ</span></li></ol>
+<div class="desk" style="display:flex;flex-direction:column;padding:8px"><a class="btn" href="HomePhone.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="1.5"/><path d="M5 6v13.5A1.5 1.5 0 0 0 6.5 21H16"/></svg>×22 読み取る</a></div>
+</aside>
+</div>
+<div class="bar mob"><a class="btn" href="HomePhone.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="1.5"/><path d="M5 6v13.5A1.5 1.5 0 0 0 6.5 21H16"/></svg>×22 読み取る</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
