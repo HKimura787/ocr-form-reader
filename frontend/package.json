@@ -19,7 +19,9 @@
     "preview": "vite preview --host 127.0.0.1",
     "test:e2e": "playwright test",
     "test:e2e:electron": "node scripts/capture-electron-demo.mjs",
-    "test:e2e:workspace": "node scripts/workspace-regression.mjs"
+    "test:e2e:workspace": "node scripts/workspace-regression.mjs",
+    "test:e2e:survey": "node scripts/survey-workspace-e2e.mjs",
+    "test:e2e:packaged-survey": "node scripts/packaged-survey-e2e.mjs"
   },
   "build": {
     "appId": "jp.ocrformreader.desktop",

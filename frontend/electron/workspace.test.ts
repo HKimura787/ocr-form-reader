@@ -38,4 +38,11 @@ it("references files in place without creating a managed files directory", () =>
  const service = new WorkspaceService(); service.create(directory, "Referenced"); const docs = service.scanProject();
  expect(docs).toHaveLength(1); expect(docs[0].relativePath).toBe("form.png"); expect(existsSync(source)).toBe(true); expect(existsSync(join(directory, ".ocr-form-reader", "files"))).toBe(false); service.close();
 });
+
+it("detects PDF page objects while scanning", () => {
+ const directory = temporaryDirectory(); const source = join(directory, "two-pages.pdf");
+ writeFileSync(source, "%PDF-1.4\n1 0 obj <</Type /Pages /Count 2>> endobj\n2 0 obj <</Type /Page /Parent 1 0 R>> endobj\n3 0 obj <</Type /Page /Parent 1 0 R>> endobj\n%%EOF");
+ const service = new WorkspaceService(); service.create(directory, "PDF pages"); const docs = service.scanProject();
+ expect(docs).toHaveLength(1); expect(docs[0].pageCount).toBe(2); service.close();
+});
 });

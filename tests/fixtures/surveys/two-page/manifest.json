@@ -1,0 +1,2417 @@
+{
+  "schemaVersion": 1,
+  "formVersion": "SURVEY-JA-E2E-v1.0",
+  "generatorSeed": "index-derived:56000/900000",
+  "handwritingGenerationMethod": "image_gen+field_composite",
+  "printedPdfCount": 10,
+  "handwrittenPngCount": 20,
+  "surveyCount": 20,
+  "logicalPageCount": 40,
+  "files": [
+    {
+      "file": "printed/printed-survey-01.pdf",
+      "kind": "printed",
+      "pageCount": 2,
+      "scenario": "printed-response-01",
+      "sha256": "0baa6508e043ea95a95cd34e44d0b110132e29cee67a2e075a3d8a307767441d"
+    },
+    {
+      "file": "printed/printed-survey-02.pdf",
+      "kind": "printed",
+      "pageCount": 2,
+      "scenario": "printed-response-02",
+      "sha256": "b2b97c892b5968441847e2057cba76d4012bee8d74539820b504d83a7f4ed716"
+    },
+    {
+      "file": "printed/printed-survey-03.pdf",
+      "kind": "printed",
+      "pageCount": 2,
+      "scenario": "printed-response-03",
+      "sha256": "b6051dcfd13908d4daaffdd4359deab5c4ccefe5492431e1796886f1069a4f8d"
+    },
+    {
+      "file": "printed/printed-survey-04.pdf",
+      "kind": "printed",
+      "pageCount": 2,
+      "scenario": "printed-response-04",
+      "sha256": "085963210c8ae4687829587665a68a2a2c5dfa64958d3d7ddd396e3b20183835"
+    },
+    {
+      "file": "printed/printed-survey-05.pdf",
+      "kind": "printed",
+      "pageCount": 2,
+      "scenario": "printed-response-05",
+      "sha256": "e8cdf0ab406eb36ea59410765708750476d45f85b51cf1e4d5c07fc98de93d01"
+    },
+    {
+      "file": "printed/printed-survey-06.pdf",
+      "kind": "printed",
+      "pageCount": 2,
+      "scenario": "printed-response-06",
+      "sha256": "f9e711191b80bd16c4ac457a4c07313f7523032e82ea23523c1bee49917f2192"
+    },
+    {
+      "file": "printed/printed-survey-07.pdf",
+      "kind": "printed",
+      "pageCount": 2,
+      "scenario": "printed-response-07",
+      "sha256": "c17a0560ed83647b41378628efbb0e3e4cb4f0b15b812b57c76973e3b9f6a742"
+    },
+    {
+      "file": "printed/printed-survey-08.pdf",
+      "kind": "printed",
+      "pageCount": 2,
+      "scenario": "printed-response-08",
+      "sha256": "d9ddc730a223ecec07d502f56b83a64c65f4c77d23dcbabc97b8e7321991efc2"
+    },
+    {
+      "file": "printed/printed-survey-09.pdf",
+      "kind": "printed",
+      "pageCount": 2,
+      "scenario": "printed-response-09",
+      "sha256": "de42cb4fef260c53808445f7934f5ce4692edf43036efe0dec48786a27c7aefa"
+    },
+    {
+      "file": "printed/printed-survey-10.pdf",
+      "kind": "printed",
+      "pageCount": 2,
+      "scenario": "printed-response-10",
+      "sha256": "a662e3278bc32ab5f6d806abb314f26fc3a8a0bea2c6a16031ea71c1f0504219"
+    },
+    {
+      "file": "handwritten/handwritten-survey-01-page-1.png",
+      "kind": "handwritten",
+      "pageNumber": 1,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-01-clean",
+      "correction": false,
+      "style": "natural-balanced",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.39,
+        "marks": [
+          {
+            "field": "workStyle",
+            "expectedCenter": [
+              145.85,
+              611.07
+            ],
+            "componentCentroid": [
+              145.39,
+              610.95
+            ],
+            "centroidDistancePx": 0.47,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-0",
+            "expectedCenter": [
+              145.48,
+              803.57
+            ],
+            "componentCentroid": [
+              145.34,
+              804.42
+            ],
+            "centroidDistancePx": 0.86,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-1",
+            "expectedCenter": [
+              435.48,
+              804.13
+            ],
+            "componentCentroid": [
+              435.36,
+              804.37
+            ],
+            "centroidDistancePx": 0.26,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-3",
+            "expectedCenter": [
+              1015.48,
+              805.24
+            ],
+            "componentCentroid": [
+              1015.21,
+              806.61
+            ],
+            "centroidDistancePx": 1.39,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "rating",
+            "expectedCenter": [
+              820.13,
+              987.37
+            ],
+            "componentCentroid": [
+              820.66,
+              986.75
+            ],
+            "centroidDistancePx": 0.82,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "respondentId": "DUMMY-001",
+        "date": "2026/07/03",
+        "department": "企画A",
+        "role": "担当",
+        "workStyle": "出社中心",
+        "tools": [
+          "文書管理",
+          "表計算",
+          "画像処理"
+        ],
+        "rating": 4,
+        "comment": "検索が速く、確認作業を進めやすいです。",
+        "hoursPerDay": 6
+      },
+      "sha256": "bc6a3de2b57e981468190c6555364c3aeea5c2c999d8a86337c5af29022c4367"
+    },
+    {
+      "file": "handwritten/handwritten-survey-01-page-2.png",
+      "kind": "handwritten",
+      "pageNumber": 2,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-01-clean",
+      "correction": false,
+      "style": "natural-balanced",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.71,
+        "marks": [
+          {
+            "field": "table-check-1",
+            "expectedCenter": [
+              1295.76,
+              432.9
+            ],
+            "componentCentroid": [
+              1294.91,
+              433.32
+            ],
+            "centroidDistancePx": 0.95,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-2",
+            "expectedCenter": [
+              1295.63,
+              537.9
+            ],
+            "componentCentroid": [
+              1295.23,
+              539.56
+            ],
+            "centroidDistancePx": 1.71,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-3",
+            "expectedCenter": [
+              1295.5,
+              642.9
+            ],
+            "componentCentroid": [
+              1295.38,
+              643.92
+            ],
+            "centroidDistancePx": 1.03,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-4",
+            "expectedCenter": [
+              1295.37,
+              747.9
+            ],
+            "componentCentroid": [
+              1295.01,
+              749.15
+            ],
+            "centroidDistancePx": 1.31,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-5",
+            "expectedCenter": [
+              1295.24,
+              852.9
+            ],
+            "componentCentroid": [
+              1294.87,
+              854.15
+            ],
+            "centroidDistancePx": 1.31,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "confirmation",
+            "expectedCenter": [
+              434.38,
+              1559.35
+            ],
+            "componentCentroid": [
+              434.37,
+              1559.41
+            ],
+            "centroidDistancePx": 0.07,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "tableScores": [
+          2,
+          4,
+          1,
+          3,
+          5
+        ],
+        "tableNotes": [
+          "確認済",
+          "良好",
+          "十分",
+          "普通",
+          "速い"
+        ],
+        "tableChecks": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "request": "ショートカット追加",
+        "confirmation": "一部確認",
+        "note": "テスト回答 DUMMY-001 / 完了"
+      },
+      "sha256": "97bb999b048b6eeb063b294899021e66f71f33e3c7cc1e4cee57550d12a78654"
+    },
+    {
+      "file": "handwritten/handwritten-survey-02-page-1.png",
+      "kind": "handwritten",
+      "pageNumber": 1,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-02-clean",
+      "correction": false,
+      "style": "rounded-relaxed",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 0.93,
+        "marks": [
+          {
+            "field": "workStyle",
+            "expectedCenter": [
+              435.0,
+              612.22
+            ],
+            "componentCentroid": [
+              434.49,
+              611.44
+            ],
+            "centroidDistancePx": 0.93,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-1",
+            "expectedCenter": [
+              435.0,
+              804.72
+            ],
+            "componentCentroid": [
+              434.69,
+              805.51
+            ],
+            "centroidDistancePx": 0.85,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-2",
+            "expectedCenter": [
+              725.0,
+              804.72
+            ],
+            "componentCentroid": [
+              725.27,
+              805.41
+            ],
+            "centroidDistancePx": 0.74,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "rating",
+            "expectedCenter": [
+              510.0,
+              987.22
+            ],
+            "componentCentroid": [
+              509.8,
+              987.29
+            ],
+            "centroidDistancePx": 0.21,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "respondentId": "DUMMY-002",
+        "date": "2026/07/04",
+        "department": "開発B",
+        "role": "リーダー",
+        "workStyle": "在宅中心",
+        "tools": [
+          "表計算",
+          "チャット"
+        ],
+        "rating": 2,
+        "comment": "一覧の並び替えが分かりやすいです。",
+        "hoursPerDay": 7
+      },
+      "sha256": "d60981aef2e86ae37dd2b0616d46ede812551940d00a5b650567d4aa2a8355d8"
+    },
+    {
+      "file": "handwritten/handwritten-survey-02-page-2.png",
+      "kind": "handwritten",
+      "pageNumber": 2,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-02-clean",
+      "correction": false,
+      "style": "rounded-relaxed",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.09,
+        "marks": [
+          {
+            "field": "table-check-1",
+            "expectedCenter": [
+              1294.57,
+              431.84
+            ],
+            "componentCentroid": [
+              1294.54,
+              432.4
+            ],
+            "centroidDistancePx": 0.56,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-2",
+            "expectedCenter": [
+              1294.64,
+              536.84
+            ],
+            "componentCentroid": [
+              1294.49,
+              537.57
+            ],
+            "centroidDistancePx": 0.74,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-3",
+            "expectedCenter": [
+              1294.71,
+              641.84
+            ],
+            "componentCentroid": [
+              1295.19,
+              641.95
+            ],
+            "centroidDistancePx": 0.49,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-4",
+            "expectedCenter": [
+              1294.79,
+              746.84
+            ],
+            "componentCentroid": [
+              1295.29,
+              746.89
+            ],
+            "centroidDistancePx": 0.5,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-5",
+            "expectedCenter": [
+              1294.86,
+              851.84
+            ],
+            "componentCentroid": [
+              1294.93,
+              852.93
+            ],
+            "centroidDistancePx": 1.09,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "confirmation",
+            "expectedCenter": [
+              725.35,
+              1559.74
+            ],
+            "componentCentroid": [
+              724.54,
+              1559.29
+            ],
+            "centroidDistancePx": 0.93,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "tableScores": [
+          3,
+          5,
+          2,
+          4,
+          1
+        ],
+        "tableNotes": [
+          "普通",
+          "速い",
+          "確認済",
+          "良好",
+          "十分"
+        ],
+        "tableChecks": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "request": "CSV確認画面",
+        "confirmation": "未確認",
+        "note": "テスト回答 DUMMY-002 / 完了"
+      },
+      "sha256": "5ef94376204a724bc019701ac7db8c806fe13e7a6bc4ff0527ad71a0d5a97a44"
+    },
+    {
+      "file": "handwritten/handwritten-survey-03-page-1.png",
+      "kind": "handwritten",
+      "pageNumber": 1,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-03-with-correction",
+      "correction": true,
+      "style": "quick-with-correction",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.76,
+        "marks": [
+          {
+            "field": "workStyle",
+            "expectedCenter": [
+              724.15,
+              612.26
+            ],
+            "componentCentroid": [
+              724.02,
+              612.52
+            ],
+            "centroidDistancePx": 0.29,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-0",
+            "expectedCenter": [
+              144.53,
+              805.88
+            ],
+            "componentCentroid": [
+              144.98,
+              805.5
+            ],
+            "centroidDistancePx": 0.59,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-2",
+            "expectedCenter": [
+              724.52,
+              804.76
+            ],
+            "componentCentroid": [
+              723.97,
+              805.53
+            ],
+            "centroidDistancePx": 0.95,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-3",
+            "expectedCenter": [
+              1014.52,
+              804.21
+            ],
+            "componentCentroid": [
+              1013.63,
+              805.72
+            ],
+            "centroidDistancePx": 1.76,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "rating",
+            "expectedCenter": [
+              974.87,
+              986.78
+            ],
+            "componentCentroid": [
+              974.62,
+              985.95
+            ],
+            "centroidDistancePx": 0.87,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "respondentId": "DUMMY-003",
+        "date": "2026/07/05",
+        "department": "検証C",
+        "role": "支援",
+        "workStyle": "併用",
+        "tools": [
+          "文書管理",
+          "チャット",
+          "画像処理"
+        ],
+        "rating": 5,
+        "comment": "入力項目の説明があると助かります。",
+        "hoursPerDay": 8
+      },
+      "sha256": "ca3ba8f1dccf6a5580e1ebb79c8974e5484ecea03968f22d8f3b7aa39a1959e7"
+    },
+    {
+      "file": "handwritten/handwritten-survey-03-page-2.png",
+      "kind": "handwritten",
+      "pageNumber": 2,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-03-with-correction",
+      "correction": true,
+      "style": "quick-with-correction",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 0.91,
+        "marks": [
+          {
+            "field": "table-check-1",
+            "expectedCenter": [
+              1293.37,
+              430.79
+            ],
+            "componentCentroid": [
+              1293.97,
+              431.38
+            ],
+            "centroidDistancePx": 0.84,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-2",
+            "expectedCenter": [
+              1293.65,
+              535.78
+            ],
+            "componentCentroid": [
+              1293.42,
+              536.29
+            ],
+            "centroidDistancePx": 0.55,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-3",
+            "expectedCenter": [
+              1293.92,
+              640.78
+            ],
+            "componentCentroid": [
+              1293.99,
+              641.36
+            ],
+            "centroidDistancePx": 0.58,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-4",
+            "expectedCenter": [
+              1294.2,
+              745.78
+            ],
+            "componentCentroid": [
+              1294.04,
+              746.53
+            ],
+            "centroidDistancePx": 0.77,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-5",
+            "expectedCenter": [
+              1294.47,
+              850.78
+            ],
+            "componentCentroid": [
+              1294.21,
+              851.65
+            ],
+            "centroidDistancePx": 0.91,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "confirmation",
+            "expectedCenter": [
+              726.33,
+              1559.77
+            ],
+            "componentCentroid": [
+              726.23,
+              1559.97
+            ],
+            "centroidDistancePx": 0.22,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "tableScores": [
+          4,
+          1,
+          3,
+          5,
+          2
+        ],
+        "tableNotes": [
+          "良好",
+          "十分",
+          "普通",
+          "速い",
+          "確認済"
+        ],
+        "tableChecks": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "request": "表示速度の改善",
+        "confirmation": "未確認",
+        "note": "テスト回答 DUMMY-003 / 完了"
+      },
+      "sha256": "f7a6b2c110b71a820b502935fcb5d10850186c4d00c69862aedda6ccebaaf70c"
+    },
+    {
+      "file": "handwritten/handwritten-survey-04-page-1.png",
+      "kind": "handwritten",
+      "pageNumber": 1,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-04-clean",
+      "correction": false,
+      "style": "angular-firm",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.2,
+        "marks": [
+          {
+            "field": "workStyle",
+            "expectedCenter": [
+              1013.31,
+              611.19
+            ],
+            "componentCentroid": [
+              1013.52,
+              611.14
+            ],
+            "centroidDistancePx": 0.22,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-0",
+            "expectedCenter": [
+              144.05,
+              807.03
+            ],
+            "componentCentroid": [
+              145.26,
+              807.02
+            ],
+            "centroidDistancePx": 1.2,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-1",
+            "expectedCenter": [
+              434.05,
+              805.91
+            ],
+            "componentCentroid": [
+              434.55,
+              806.61
+            ],
+            "centroidDistancePx": 0.86,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "rating",
+            "expectedCenter": [
+              664.75,
+              987.53
+            ],
+            "componentCentroid": [
+              664.83,
+              987.81
+            ],
+            "centroidDistancePx": 0.29,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "respondentId": "DUMMY-004",
+        "date": "2026/07/06",
+        "department": "運用D",
+        "role": "担当",
+        "workStyle": "その他",
+        "tools": [
+          "文書管理",
+          "表計算"
+        ],
+        "rating": 3,
+        "comment": "処理結果をまとめて確認したいです。",
+        "hoursPerDay": 5
+      },
+      "sha256": "07226cf44ddf21c73069585509a6f05aea2ab935be50f64471757f60026e0536"
+    },
+    {
+      "file": "handwritten/handwritten-survey-04-page-2.png",
+      "kind": "handwritten",
+      "pageNumber": 2,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-04-clean",
+      "correction": false,
+      "style": "angular-firm",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.18,
+        "marks": [
+          {
+            "field": "table-check-1",
+            "expectedCenter": [
+              1292.18,
+              429.73
+            ],
+            "componentCentroid": [
+              1291.83,
+              430.6
+            ],
+            "centroidDistancePx": 0.93,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-2",
+            "expectedCenter": [
+              1292.66,
+              534.73
+            ],
+            "componentCentroid": [
+              1292.75,
+              535.7
+            ],
+            "centroidDistancePx": 0.98,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-3",
+            "expectedCenter": [
+              1293.13,
+              639.73
+            ],
+            "componentCentroid": [
+              1293.39,
+              639.84
+            ],
+            "centroidDistancePx": 0.28,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-4",
+            "expectedCenter": [
+              1293.61,
+              744.73
+            ],
+            "componentCentroid": [
+              1293.44,
+              745.89
+            ],
+            "centroidDistancePx": 1.18,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-5",
+            "expectedCenter": [
+              1294.09,
+              849.73
+            ],
+            "componentCentroid": [
+              1294.48,
+              850.15
+            ],
+            "centroidDistancePx": 0.58,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "confirmation",
+            "expectedCenter": [
+              147.31,
+              1562.44
+            ],
+            "componentCentroid": [
+              147.02,
+              1563.28
+            ],
+            "centroidDistancePx": 0.89,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "tableScores": [
+          5,
+          2,
+          4,
+          1,
+          3
+        ],
+        "tableNotes": [
+          "速い",
+          "確認済",
+          "良好",
+          "十分",
+          "普通"
+        ],
+        "tableChecks": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "request": "特になし",
+        "confirmation": "確認した",
+        "note": "テスト回答 DUMMY-004 / 完了"
+      },
+      "sha256": "bdcad9015921d229d4a1414ffbcd5830e7888e78f4f0f7031ea91f89a00a27e8"
+    },
+    {
+      "file": "handwritten/handwritten-survey-05-page-1.png",
+      "kind": "handwritten",
+      "pageNumber": 1,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-05-clean",
+      "correction": false,
+      "style": "small-neat",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 2.47,
+        "marks": [
+          {
+            "field": "workStyle",
+            "expectedCenter": [
+              146.69,
+              609.93
+            ],
+            "componentCentroid": [
+              144.24,
+              609.7
+            ],
+            "centroidDistancePx": 2.47,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-0",
+            "expectedCenter": [
+              145.96,
+              802.42
+            ],
+            "componentCentroid": [
+              146.89,
+              802.13
+            ],
+            "centroidDistancePx": 0.98,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-1",
+            "expectedCenter": [
+              435.95,
+              803.54
+            ],
+            "componentCentroid": [
+              435.81,
+              804.18
+            ],
+            "centroidDistancePx": 0.66,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-2",
+            "expectedCenter": [
+              725.95,
+              804.65
+            ],
+            "componentCentroid": [
+              726.47,
+              805.07
+            ],
+            "centroidDistancePx": 0.67,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "rating",
+            "expectedCenter": [
+              355.25,
+              985.73
+            ],
+            "componentCentroid": [
+              355.26,
+              985.5
+            ],
+            "centroidDistancePx": 0.23,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "respondentId": "DUMMY-005",
+        "date": "2026/07/07",
+        "department": "企画A",
+        "role": "リーダー",
+        "workStyle": "出社中心",
+        "tools": [
+          "文書管理",
+          "表計算",
+          "チャット"
+        ],
+        "rating": 1,
+        "comment": "画面の文字を少し大きくしたいです。",
+        "hoursPerDay": 7
+      },
+      "sha256": "22110ac148e4f474b73d3a8bceaec3ad9e91bcbeff089fcef435fb67ae5a414e"
+    },
+    {
+      "file": "handwritten/handwritten-survey-05-page-2.png",
+      "kind": "handwritten",
+      "pageNumber": 2,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-05-clean",
+      "correction": false,
+      "style": "small-neat",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 0.82,
+        "marks": [
+          {
+            "field": "table-check-1",
+            "expectedCenter": [
+              1296.95,
+              433.96
+            ],
+            "componentCentroid": [
+              1296.82,
+              434.28
+            ],
+            "centroidDistancePx": 0.35,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-2",
+            "expectedCenter": [
+              1296.62,
+              538.96
+            ],
+            "componentCentroid": [
+              1296.52,
+              539.77
+            ],
+            "centroidDistancePx": 0.82,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-3",
+            "expectedCenter": [
+              1296.29,
+              643.96
+            ],
+            "componentCentroid": [
+              1296.55,
+              644.48
+            ],
+            "centroidDistancePx": 0.58,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-4",
+            "expectedCenter": [
+              1295.96,
+              748.96
+            ],
+            "componentCentroid": [
+              1295.49,
+              749.31
+            ],
+            "centroidDistancePx": 0.59,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-5",
+            "expectedCenter": [
+              1295.63,
+              853.95
+            ],
+            "componentCentroid": [
+              1295.31,
+              854.12
+            ],
+            "centroidDistancePx": 0.36,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "confirmation",
+            "expectedCenter": [
+              433.41,
+              1558.75
+            ],
+            "componentCentroid": [
+              433.73,
+              1558.71
+            ],
+            "centroidDistancePx": 0.33,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "tableScores": [
+          1,
+          3,
+          5,
+          2,
+          4
+        ],
+        "tableNotes": [
+          "十分",
+          "普通",
+          "速い",
+          "確認済",
+          "良好"
+        ],
+        "tableChecks": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "request": "ショートカット追加",
+        "confirmation": "一部確認",
+        "note": "テスト回答 DUMMY-005 / 完了"
+      },
+      "sha256": "4e99c70bd6523a1e986878c2e75b4f12f56e3868d18fa1aac39efe47a06ed764"
+    },
+    {
+      "file": "handwritten/handwritten-survey-06-page-1.png",
+      "kind": "handwritten",
+      "pageNumber": 1,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-06-clean",
+      "correction": false,
+      "style": "bold-heavy",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 0.65,
+        "marks": [
+          {
+            "field": "workStyle",
+            "expectedCenter": [
+              435.85,
+              611.63
+            ],
+            "componentCentroid": [
+              435.69,
+              611.66
+            ],
+            "centroidDistancePx": 0.16,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-2",
+            "expectedCenter": [
+              725.48,
+              804.69
+            ],
+            "componentCentroid": [
+              725.83,
+              805.06
+            ],
+            "centroidDistancePx": 0.51,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-3",
+            "expectedCenter": [
+              1015.48,
+              805.24
+            ],
+            "componentCentroid": [
+              1015.13,
+              804.7
+            ],
+            "centroidDistancePx": 0.65,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "rating",
+            "expectedCenter": [
+              820.13,
+              987.37
+            ],
+            "componentCentroid": [
+              819.93,
+              987.53
+            ],
+            "centroidDistancePx": 0.25,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "respondentId": "DUMMY-006",
+        "date": "2026/07/08",
+        "department": "開発B",
+        "role": "支援",
+        "workStyle": "在宅中心",
+        "tools": [
+          "チャット",
+          "画像処理"
+        ],
+        "rating": 4,
+        "comment": "検索が速く、確認作業を進めやすいです。",
+        "hoursPerDay": 6
+      },
+      "sha256": "30d327fff8ecff495c788d66d063e5a6d489d7bbbad4a5313fba149cd0e3dd47"
+    },
+    {
+      "file": "handwritten/handwritten-survey-06-page-2.png",
+      "kind": "handwritten",
+      "pageNumber": 2,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-06-clean",
+      "correction": false,
+      "style": "bold-heavy",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 2.41,
+        "marks": [
+          {
+            "field": "table-check-1",
+            "expectedCenter": [
+              1295.76,
+              432.9
+            ],
+            "componentCentroid": [
+              1295.62,
+              433.29
+            ],
+            "centroidDistancePx": 0.41,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-2",
+            "expectedCenter": [
+              1295.63,
+              537.9
+            ],
+            "componentCentroid": [
+              1295.42,
+              538.55
+            ],
+            "centroidDistancePx": 0.69,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-3",
+            "expectedCenter": [
+              1295.5,
+              642.9
+            ],
+            "componentCentroid": [
+              1295.42,
+              644.13
+            ],
+            "centroidDistancePx": 1.24,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-4",
+            "expectedCenter": [
+              1295.37,
+              747.9
+            ],
+            "componentCentroid": [
+              1295.19,
+              748.81
+            ],
+            "centroidDistancePx": 0.93,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-5",
+            "expectedCenter": [
+              1295.24,
+              852.9
+            ],
+            "componentCentroid": [
+              1294.3,
+              853.5
+            ],
+            "centroidDistancePx": 1.13,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "confirmation",
+            "expectedCenter": [
+              434.38,
+              1559.35
+            ],
+            "componentCentroid": [
+              435.58,
+              1561.43
+            ],
+            "centroidDistancePx": 2.41,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "tableScores": [
+          2,
+          4,
+          1,
+          3,
+          5
+        ],
+        "tableNotes": [
+          "確認済",
+          "良好",
+          "十分",
+          "普通",
+          "速い"
+        ],
+        "tableChecks": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "request": "CSV確認画面",
+        "confirmation": "一部確認",
+        "note": "テスト回答 DUMMY-006 / 完了"
+      },
+      "sha256": "86596543f54b2cf53a5036b69f495645262d5f3b675fead6d9d146466e452d5e"
+    },
+    {
+      "file": "handwritten/handwritten-survey-07-page-1.png",
+      "kind": "handwritten",
+      "pageNumber": 1,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-07-with-correction",
+      "correction": true,
+      "style": "left-slanted-with-correction",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.14,
+        "marks": [
+          {
+            "field": "workStyle",
+            "expectedCenter": [
+              725.0,
+              612.22
+            ],
+            "componentCentroid": [
+              724.68,
+              612.33
+            ],
+            "centroidDistancePx": 0.34,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-0",
+            "expectedCenter": [
+              145.0,
+              804.72
+            ],
+            "componentCentroid": [
+              144.89,
+              805.86
+            ],
+            "centroidDistancePx": 1.14,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-1",
+            "expectedCenter": [
+              435.0,
+              804.72
+            ],
+            "componentCentroid": [
+              435.4,
+              805.39
+            ],
+            "centroidDistancePx": 0.78,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-3",
+            "expectedCenter": [
+              1015.0,
+              804.72
+            ],
+            "componentCentroid": [
+              1015.38,
+              805.56
+            ],
+            "centroidDistancePx": 0.92,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "rating",
+            "expectedCenter": [
+              510.0,
+              987.22
+            ],
+            "componentCentroid": [
+              509.86,
+              987.18
+            ],
+            "centroidDistancePx": 0.15,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "respondentId": "DUMMY-007",
+        "date": "2026/07/09",
+        "department": "検証C",
+        "role": "担当",
+        "workStyle": "併用",
+        "tools": [
+          "文書管理",
+          "表計算",
+          "画像処理"
+        ],
+        "rating": 2,
+        "comment": "一覧の並び替えが分かりやすいです。",
+        "hoursPerDay": 7
+      },
+      "sha256": "ef25beec9dfbc268be4cbd49f449a965346afee90fc48fdb96c308ca26c00b7c"
+    },
+    {
+      "file": "handwritten/handwritten-survey-07-page-2.png",
+      "kind": "handwritten",
+      "pageNumber": 2,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-07-with-correction",
+      "correction": true,
+      "style": "left-slanted-with-correction",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.2,
+        "marks": [
+          {
+            "field": "table-check-1",
+            "expectedCenter": [
+              1294.57,
+              431.84
+            ],
+            "componentCentroid": [
+              1293.94,
+              432.24
+            ],
+            "centroidDistancePx": 0.74,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-2",
+            "expectedCenter": [
+              1294.64,
+              536.84
+            ],
+            "componentCentroid": [
+              1294.35,
+              537.22
+            ],
+            "centroidDistancePx": 0.48,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-3",
+            "expectedCenter": [
+              1294.71,
+              641.84
+            ],
+            "componentCentroid": [
+              1294.84,
+              642.39
+            ],
+            "centroidDistancePx": 0.56,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-4",
+            "expectedCenter": [
+              1294.79,
+              746.84
+            ],
+            "componentCentroid": [
+              1294.44,
+              747.79
+            ],
+            "centroidDistancePx": 1.01,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-5",
+            "expectedCenter": [
+              1294.86,
+              851.84
+            ],
+            "componentCentroid": [
+              1295.02,
+              853.03
+            ],
+            "centroidDistancePx": 1.2,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "confirmation",
+            "expectedCenter": [
+              725.35,
+              1559.74
+            ],
+            "componentCentroid": [
+              726.08,
+              1559.92
+            ],
+            "centroidDistancePx": 0.75,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "tableScores": [
+          3,
+          5,
+          2,
+          4,
+          1
+        ],
+        "tableNotes": [
+          "普通",
+          "速い",
+          "確認済",
+          "良好",
+          "十分"
+        ],
+        "tableChecks": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "request": "表示速度の改善",
+        "confirmation": "未確認",
+        "note": "テスト回答 DUMMY-007 / 完了"
+      },
+      "sha256": "bdb97887fa6ca26b03902c1399b58d7eca2ea7dbfd293f59a8f43d2ef1294c3f"
+    },
+    {
+      "file": "handwritten/handwritten-survey-08-page-1.png",
+      "kind": "handwritten",
+      "pageNumber": 1,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-08-clean",
+      "correction": false,
+      "style": "right-rising",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 0.9,
+        "marks": [
+          {
+            "field": "workStyle",
+            "expectedCenter": [
+              1014.15,
+              611.71
+            ],
+            "componentCentroid": [
+              1014.12,
+              612.04
+            ],
+            "centroidDistancePx": 0.33,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-0",
+            "expectedCenter": [
+              144.53,
+              805.88
+            ],
+            "componentCentroid": [
+              144.78,
+              805.54
+            ],
+            "centroidDistancePx": 0.42,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-1",
+            "expectedCenter": [
+              434.52,
+              805.32
+            ],
+            "componentCentroid": [
+              435.34,
+              805.7
+            ],
+            "centroidDistancePx": 0.9,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "rating",
+            "expectedCenter": [
+              974.87,
+              986.78
+            ],
+            "componentCentroid": [
+              974.75,
+              986.85
+            ],
+            "centroidDistancePx": 0.14,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "respondentId": "DUMMY-008",
+        "date": "2026/07/10",
+        "department": "運用D",
+        "role": "リーダー",
+        "workStyle": "その他",
+        "tools": [
+          "文書管理",
+          "表計算"
+        ],
+        "rating": 5,
+        "comment": "入力項目の説明があると助かります。",
+        "hoursPerDay": 8
+      },
+      "sha256": "9d27821ecc0766935a0eb45b3e796b9debd39c89a5f541927b84d66a18be55cd"
+    },
+    {
+      "file": "handwritten/handwritten-survey-08-page-2.png",
+      "kind": "handwritten",
+      "pageNumber": 2,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-08-clean",
+      "correction": false,
+      "style": "right-rising",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 0.93,
+        "marks": [
+          {
+            "field": "table-check-1",
+            "expectedCenter": [
+              1293.37,
+              430.79
+            ],
+            "componentCentroid": [
+              1293.97,
+              430.86
+            ],
+            "centroidDistancePx": 0.6,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-2",
+            "expectedCenter": [
+              1293.65,
+              535.78
+            ],
+            "componentCentroid": [
+              1293.87,
+              536.69
+            ],
+            "centroidDistancePx": 0.93,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-3",
+            "expectedCenter": [
+              1293.92,
+              640.78
+            ],
+            "componentCentroid": [
+              1293.93,
+              640.94
+            ],
+            "centroidDistancePx": 0.16,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-4",
+            "expectedCenter": [
+              1294.2,
+              745.78
+            ],
+            "componentCentroid": [
+              1294.69,
+              746.01
+            ],
+            "centroidDistancePx": 0.54,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-5",
+            "expectedCenter": [
+              1294.47,
+              850.78
+            ],
+            "componentCentroid": [
+              1294.64,
+              851.69
+            ],
+            "centroidDistancePx": 0.92,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "confirmation",
+            "expectedCenter": [
+              726.33,
+              1559.77
+            ],
+            "componentCentroid": [
+              726.25,
+              1560.17
+            ],
+            "centroidDistancePx": 0.4,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "tableScores": [
+          4,
+          1,
+          3,
+          5,
+          2
+        ],
+        "tableNotes": [
+          "良好",
+          "十分",
+          "普通",
+          "速い",
+          "確認済"
+        ],
+        "tableChecks": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "request": "特になし",
+        "confirmation": "未確認",
+        "note": "テスト回答 DUMMY-008 / 完了"
+      },
+      "sha256": "b869689cac28cf2722eda4da43f7cb588755061910e7bf782b9004bf595cad49"
+    },
+    {
+      "file": "handwritten/handwritten-survey-09-page-1.png",
+      "kind": "handwritten",
+      "pageNumber": 1,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-09-clean",
+      "correction": false,
+      "style": "fine-light",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.18,
+        "marks": [
+          {
+            "field": "workStyle",
+            "expectedCenter": [
+              143.31,
+              614.53
+            ],
+            "componentCentroid": [
+              143.01,
+              614.18
+            ],
+            "centroidDistancePx": 0.46,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-1",
+            "expectedCenter": [
+              434.05,
+              805.91
+            ],
+            "componentCentroid": [
+              434.9,
+              806.28
+            ],
+            "centroidDistancePx": 0.92,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-2",
+            "expectedCenter": [
+              724.05,
+              804.8
+            ],
+            "componentCentroid": [
+              724.23,
+              804.87
+            ],
+            "centroidDistancePx": 0.19,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-3",
+            "expectedCenter": [
+              1014.05,
+              803.69
+            ],
+            "componentCentroid": [
+              1015.21,
+              803.48
+            ],
+            "centroidDistancePx": 1.18,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "rating",
+            "expectedCenter": [
+              664.75,
+              987.53
+            ],
+            "componentCentroid": [
+              664.09,
+              987.35
+            ],
+            "centroidDistancePx": 0.68,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "respondentId": "DUMMY-009",
+        "date": "2026/07/11",
+        "department": "企画A",
+        "role": "支援",
+        "workStyle": "出社中心",
+        "tools": [
+          "表計算",
+          "チャット",
+          "画像処理"
+        ],
+        "rating": 3,
+        "comment": "処理結果をまとめて確認したいです。",
+        "hoursPerDay": 5
+      },
+      "sha256": "5b2d92c74eb453f3b1c8364eb61e66c633020eedb34388c254aab3ec1b02ecc0"
+    },
+    {
+      "file": "handwritten/handwritten-survey-09-page-2.png",
+      "kind": "handwritten",
+      "pageNumber": 2,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-09-clean",
+      "correction": false,
+      "style": "fine-light",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.02,
+        "marks": [
+          {
+            "field": "table-check-1",
+            "expectedCenter": [
+              1292.18,
+              429.73
+            ],
+            "componentCentroid": [
+              1292.08,
+              430.75
+            ],
+            "centroidDistancePx": 1.02,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-2",
+            "expectedCenter": [
+              1292.66,
+              534.73
+            ],
+            "componentCentroid": [
+              1293.05,
+              535.22
+            ],
+            "centroidDistancePx": 0.63,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-3",
+            "expectedCenter": [
+              1293.13,
+              639.73
+            ],
+            "componentCentroid": [
+              1293.57,
+              640.02
+            ],
+            "centroidDistancePx": 0.52,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-4",
+            "expectedCenter": [
+              1293.61,
+              744.73
+            ],
+            "componentCentroid": [
+              1293.72,
+              745.38
+            ],
+            "centroidDistancePx": 0.66,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-5",
+            "expectedCenter": [
+              1294.09,
+              849.73
+            ],
+            "componentCentroid": [
+              1294.28,
+              850.5
+            ],
+            "centroidDistancePx": 0.8,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "confirmation",
+            "expectedCenter": [
+              147.31,
+              1562.44
+            ],
+            "componentCentroid": [
+              146.49,
+              1562.33
+            ],
+            "centroidDistancePx": 0.83,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "tableScores": [
+          5,
+          2,
+          4,
+          1,
+          3
+        ],
+        "tableNotes": [
+          "速い",
+          "確認済",
+          "良好",
+          "十分",
+          "普通"
+        ],
+        "tableChecks": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "request": "ショートカット追加",
+        "confirmation": "確認した",
+        "note": "テスト回答 DUMMY-009 / 完了"
+      },
+      "sha256": "80713ed3b34f504ceafd24a809db133fd381c294a9d3cf03112e8cbcc01aa5b3"
+    },
+    {
+      "file": "handwritten/handwritten-survey-10-page-1.png",
+      "kind": "handwritten",
+      "pageNumber": 1,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-10-with-correction",
+      "correction": true,
+      "style": "large-with-correction",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.14,
+        "marks": [
+          {
+            "field": "workStyle",
+            "expectedCenter": [
+              436.69,
+              611.04
+            ],
+            "componentCentroid": [
+              437.25,
+              610.95
+            ],
+            "centroidDistancePx": 0.56,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-1",
+            "expectedCenter": [
+              435.95,
+              803.54
+            ],
+            "componentCentroid": [
+              435.8,
+              803.8
+            ],
+            "centroidDistancePx": 0.3,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "tool-3",
+            "expectedCenter": [
+              1015.95,
+              805.76
+            ],
+            "componentCentroid": [
+              1017.01,
+              805.35
+            ],
+            "centroidDistancePx": 1.14,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "rating",
+            "expectedCenter": [
+              355.25,
+              985.73
+            ],
+            "componentCentroid": [
+              355.86,
+              986.27
+            ],
+            "centroidDistancePx": 0.81,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "respondentId": "DUMMY-010",
+        "date": "2026/07/12",
+        "department": "開発B",
+        "role": "担当",
+        "workStyle": "在宅中心",
+        "tools": [
+          "表計算",
+          "画像処理"
+        ],
+        "rating": 1,
+        "comment": "画面の文字を少し大きくしたいです。",
+        "hoursPerDay": 7
+      },
+      "sha256": "d6cc586f1c4b6f4e9ce7caee728714769f07412567d32b9179d36c0db6ec00bd"
+    },
+    {
+      "file": "handwritten/handwritten-survey-10-page-2.png",
+      "kind": "handwritten",
+      "pageNumber": 2,
+      "pixelSize": [
+        1489,
+        2105
+      ],
+      "scenario": "handwritten-response-10-with-correction",
+      "correction": true,
+      "style": "large-with-correction",
+      "generationMethod": "image_gen+field_composite",
+      "compositionPolicy": "blue-answer-layer-on-pixel-stable-blank",
+      "changedOutsideAnswerRegions": 0,
+      "markAlignmentAudit": {
+        "passed": true,
+        "tolerancePx": 4.4,
+        "maxCentroidDistancePx": 1.18,
+        "marks": [
+          {
+            "field": "table-check-1",
+            "expectedCenter": [
+              1296.95,
+              433.96
+            ],
+            "componentCentroid": [
+              1297.65,
+              434.06
+            ],
+            "centroidDistancePx": 0.72,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-2",
+            "expectedCenter": [
+              1296.62,
+              538.96
+            ],
+            "componentCentroid": [
+              1296.02,
+              539.28
+            ],
+            "centroidDistancePx": 0.68,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-3",
+            "expectedCenter": [
+              1296.29,
+              643.96
+            ],
+            "componentCentroid": [
+              1296.12,
+              644.38
+            ],
+            "centroidDistancePx": 0.45,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-4",
+            "expectedCenter": [
+              1295.96,
+              748.96
+            ],
+            "componentCentroid": [
+              1296.58,
+              749.38
+            ],
+            "centroidDistancePx": 0.75,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "table-check-5",
+            "expectedCenter": [
+              1295.63,
+              853.95
+            ],
+            "componentCentroid": [
+              1295.27,
+              853.96
+            ],
+            "centroidDistancePx": 0.35,
+            "tolerancePx": 4.4,
+            "passed": true
+          },
+          {
+            "field": "confirmation",
+            "expectedCenter": [
+              433.41,
+              1558.75
+            ],
+            "componentCentroid": [
+              432.24,
+              1558.6
+            ],
+            "centroidDistancePx": 1.18,
+            "tolerancePx": 4.4,
+            "passed": true
+          }
+        ]
+      },
+      "expectedAnswers": {
+        "tableScores": [
+          1,
+          3,
+          5,
+          2,
+          4
+        ],
+        "tableNotes": [
+          "十分",
+          "普通",
+          "速い",
+          "確認済",
+          "良好"
+        ],
+        "tableChecks": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "request": "CSV確認画面",
+        "confirmation": "一部確認",
+        "note": "テスト回答 DUMMY-010 / 完了"
+      },
+      "sha256": "cdedd8563ed8fdd94041cc8f0a635f25dd4ca4bbba1c8600dbfcd43f15afc3d8"
+    }
+  ]
+}

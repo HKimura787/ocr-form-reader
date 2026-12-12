@@ -19,6 +19,7 @@ export type AnnotationRegion = {
   label: string
   bodyTop?: number
   columns?: number[]
+  markOptions?: Array<{ key: string; label: string; bbox: { x: number; y: number; w: number; h: number } }>
 }
 
 type Interaction =
@@ -118,6 +119,11 @@ export function AnnotationOverlay(props: {
           {(region.columns ?? []).map((column, index) => <line key={index} className="table-guide" y1={region.box.y} y2={region.box.y + region.box.height} x1={region.box.x + region.box.width * column} x2={region.box.x + region.box.width * column}
             onPointerDown={(event) => { event.stopPropagation(); setInteraction({ type: 'column', id: region.id, index }) }} />)}
         </>}
+        {region.markOptions?.map((option) => <g key={option.key} className="mark-option-guide">
+          <rect x={region.box.x + region.box.width * option.bbox.x} y={region.box.y + region.box.height * option.bbox.y}
+            width={region.box.width * option.bbox.w} height={region.box.height * option.bbox.h} vectorEffect="non-scaling-stroke" />
+          <text x={region.box.x + region.box.width * option.bbox.x} y={region.box.y + region.box.height * option.bbox.y + .012}>{option.label}</text>
+        </g>)}
       </g>
     })}
     {draft && <rect className="annotation-draft" {...draft} vectorEffect="non-scaling-stroke" />}

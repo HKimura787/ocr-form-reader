@@ -8,12 +8,13 @@ import sys
 import tempfile
 import traceback
 import subprocess
+import math
 from pathlib import Path
 from typing import Any
 
 import fitz
 import pytesseract
-from PIL import Image
+from PIL import Image, ImageFilter, ImageOps
 
 PROTOCOL_VERSION = 1
 SUPPORTED = {".pdf", ".png", ".jpg", ".jpeg"}
@@ -78,6 +79,159 @@ def tesseract_text(path: Path, page_number: int, bbox: dict[str, float], lang: s
         if score >= 0:
             confidence.append(score / 100)
     return {"text": " ".join(words), "confidence": sum(confidence) / len(confidence) if confidence else 0.0, "engine": "tesseract"}
+
+
+def _ocr_result(image: Image.Image, lang: str, psm: int) -> dict[str, Any]:
+    data = pytesseract.image_to_data(
+        image,
+        lang=lang,
+        output_type=pytesseract.Output.DICT,
+        config=f"--oem 1 --psm {psm}",
+    )
+    words: list[str] = []
+    confidences: list[float] = []
+    for text, raw_confidence in zip(data.get("text", []), data.get("conf", [])):
+        text = str(text).strip()
+        if not text:
+            continue
+        words.append(text)
+        try:
+            confidence = float(raw_confidence) / 100.0
+        except (TypeError, ValueError):
+            confidence = 0.0
+        if confidence >= 0:
+            confidences.append(min(1.0, confidence))
+    text = " ".join(words)
+    confidence = sum(confidences) / len(confidences) if confidences else 0.0
+    # Confidence alone tends to prefer a single accidental glyph. Reward useful
+    # content slightly, while keeping Tesseract confidence the dominant signal.
+    useful = sum(character.isalnum() for character in text)
+    quality = confidence * (0.8 + 0.2 * min(1.0, useful / 4.0))
+    return {"text": text, "confidence": confidence, "quality": quality}
+
+
+def _handwriting_variants(image: Image.Image) -> list[tuple[str, Image.Image]]:
+    gray = ImageOps.autocontrast(image.convert("L"), cutoff=1)
+    shortest = min(gray.size)
+    scale = max(1, min(4, math.ceil(64 / max(1, shortest))))
+    if scale > 1:
+        gray = gray.resize((gray.width * scale, gray.height * scale), Image.Resampling.LANCZOS)
+    denoised = gray.filter(ImageFilter.MedianFilter(3))
+    threshold = _otsu_threshold(denoised)
+    binary = denoised.point(lambda value: 255 if value > threshold else 0, mode="1").convert("L")
+    sharpened = denoised.filter(ImageFilter.UnsharpMask(radius=1.2, percent=180, threshold=3))
+    return [("gray", gray), ("binary", binary), ("sharpened", sharpened)]
+
+
+def handwriting_text(
+    path: Path,
+    page_number: int,
+    bbox: dict[str, float],
+    lang: str,
+    psm_candidates: list[int] | None = None,
+) -> dict[str, Any]:
+    psms = psm_candidates or [6, 7, 11, 13]
+    psms = list(dict.fromkeys(int(psm) for psm in psms))
+    if not psms or len(psms) > 8 or any(psm not in {3, 4, 6, 7, 8, 11, 12, 13} for psm in psms):
+        raise ValueError("invalid handwriting PSM candidates")
+    candidates: list[dict[str, Any]] = []
+    for preprocessing, image in _handwriting_variants(_crop(path, page_number, bbox, scale=3.0)):
+        for psm in psms:
+            result = _ocr_result(image, lang, psm)
+            candidates.append({**result, "preprocessing": preprocessing, "psm": psm})
+    best = max(candidates, key=lambda candidate: (candidate["quality"], len(candidate["text"])))
+    return {
+        "text": best["text"],
+        "confidence": best["confidence"],
+        "engine": "tesseract-handwriting",
+        "preprocessing": best["preprocessing"],
+        "psm": best["psm"],
+        "candidates": candidates,
+    }
+
+
+def _otsu_threshold(image: Image.Image) -> int:
+    histogram = image.convert("L").histogram()
+    total = sum(histogram)
+    weighted_total = sum(index * count for index, count in enumerate(histogram))
+    background_weight = 0
+    background_sum = 0.0
+    best_variance = -1.0
+    best_threshold = 127
+    for threshold, count in enumerate(histogram):
+        background_weight += count
+        if background_weight == 0:
+            continue
+        foreground_weight = total - background_weight
+        if foreground_weight == 0:
+            break
+        background_sum += threshold * count
+        background_mean = background_sum / background_weight
+        foreground_mean = (weighted_total - background_sum) / foreground_weight
+        variance = background_weight * foreground_weight * (background_mean - foreground_mean) ** 2
+        if variance > best_variance:
+            best_variance = variance
+            best_threshold = threshold
+    # Very pale paper backgrounds can produce an overly permissive threshold.
+    return min(220, max(40, best_threshold))
+
+
+def _region_density(image: Image.Image, inset: float, threshold: int) -> float:
+    x = min(image.width // 2 - 1, max(0, round(image.width * inset)))
+    y = min(image.height // 2 - 1, max(0, round(image.height * inset)))
+    region = image.crop((x, y, image.width - x, image.height - y))
+    histogram = region.histogram()
+    return sum(histogram[: threshold + 1]) / max(1, region.width * region.height)
+
+
+def _mark_features(image: Image.Image) -> dict[str, float]:
+    gray = ImageOps.autocontrast(image.convert("L"), cutoff=1)
+    threshold = _otsu_threshold(gray)
+    ink = _region_density(gray, 0.08, threshold)
+    center_ink = _region_density(gray, 0.27, threshold)
+    edges = gray.filter(ImageFilter.FIND_EDGES)
+    edge_histogram = edges.crop((1, 1, max(2, edges.width - 1), max(2, edges.height - 1))).histogram()
+    edge_density = sum(edge_histogram[64:]) / max(1, (edges.width - 2) * (edges.height - 2))
+    return {"ink": ink, "centerInk": center_ink, "edge": edge_density}
+
+
+def detect_marks(
+    path: Path,
+    page_number: int,
+    choices: list[dict[str, Any]],
+    multiple: bool = False,
+    threshold: float = 0.42,
+) -> dict[str, Any]:
+    if not choices:
+        raise ValueError("mark detection requires choices")
+    if len(choices) > 100:
+        raise ValueError("too many mark choices")
+    features = [_mark_features(_crop(path, page_number, choice["bbox"], scale=3.0)) for choice in choices]
+    raw = [0.52 * item["centerInk"] + 0.28 * item["ink"] + 0.20 * item["edge"] for item in features]
+    baseline = min(raw)
+    spread = max(raw) - baseline
+    scores: list[float] = []
+    for value, item in zip(raw, features):
+        relative = (value - baseline) / max(0.025, spread)
+        absolute = min(1.0, max(0.0, (0.65 * item["centerInk"] + 0.35 * item["ink"] - 0.025) / 0.16))
+        scores.append(min(1.0, max(0.0, 0.55 * relative + 0.45 * absolute)))
+    selected_indexes = [index for index, score in enumerate(scores) if score >= threshold]
+    if not multiple and selected_indexes:
+        selected_indexes = [max(selected_indexes, key=scores.__getitem__)]
+    selected_values = [choices[index].get("id", index) for index in selected_indexes]
+    ordered = sorted(scores, reverse=True)
+    margin = ordered[0] - ordered[1] if len(ordered) > 1 else ordered[0]
+    confidence = (ordered[0] * 0.7 + min(1.0, margin / 0.35) * 0.3) if selected_indexes else max(0.0, 1.0 - ordered[0])
+    details = []
+    for index, (choice, score, item) in enumerate(zip(choices, scores, features)):
+        details.append({
+            "id": choice.get("id", index),
+            "index": index,
+            "score": round(score, 6),
+            "selected": index in selected_indexes,
+            "features": {key: round(value, 6) for key, value in item.items()},
+        })
+    return {"scores": details, "selected": selected_values, "confidence": round(min(1.0, confidence), 6), "engine": "ink-edge"}
 
 
 def render(path: Path, page_number: int, destination: str, scale: float) -> dict[str, Any]:
@@ -153,6 +307,22 @@ def handle(request: dict[str, Any]) -> dict[str, Any]:
         if request.get("engine", "auto") == "auto" and local["text"]:
             return local
         return tesseract_text(path, int(request.get("page", 0)), bbox, request.get("lang") or os.getenv("TESSERACT_LANG", "jpn+eng"))
+    if op == "handwriting":
+        return handwriting_text(
+            path,
+            int(request.get("page", 0)),
+            bbox,
+            request.get("lang") or os.getenv("TESSERACT_LANG", "jpn+eng"),
+            request.get("psmCandidates"),
+        )
+    if op == "marks":
+        return detect_marks(
+            path,
+            int(request.get("page", 0)),
+            request.get("choices") or [],
+            bool(request.get("multiple", False)),
+            float(request.get("threshold", 0.42)),
+        )
     if op == "table":
         columns = request.get("columns") or []
         if not columns:
